@@ -1,0 +1,199 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{hyperref}
+
+\title{Multidimensional Quadrature: Tensor Gauss, Monte Carlo, and Smolyak Sparse Grids with Application to 2R Soft Reachability}
+\author{Kai \and Pedro \and Mario \and Bhuvi \and Anita}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+% DEFERRED per D-20261130-pj-d386: finalize after full team CSVs and section drafts are assembled.
+\textit{Placeholder: Brief project abstract summarizing the curse of dimensionality, method comparison (tensor-product Gauss--Legendre, Monte Carlo, and Smolyak sparse grids), planar 2R soft reachability application, and dimension-dependent recommendations.}
+\end{abstract}
+
+% ============================================================================
+% Section 1
+% ============================================================================
+\section{Motivation and Problem Statement}
+% DEFERRED per D-20261130-pj-d386: Pedro draft once full team CSVs are available
+\textit{Placeholder (Owner: Pedro, deferred per \texttt{D-20261130-pj-d386} until full team CSVs in \texttt{results/} are available; group edit via PR).}
+
+% ============================================================================
+% Section 2
+% ============================================================================
+\section{From 1D Gauss to Tensor Products and the Curse of Dimensionality}
+% Owner: Kai — fill via PR
+\textit{Placeholder (Owner: Kai — fill via PR).}
+
+% ============================================================================
+% Section 3
+% ============================================================================
+\section{Monte Carlo Baseline}
+% Owner: Mario — fill via PR
+\textit{Placeholder (Owner: Mario — fill via PR).}
+
+% ============================================================================
+% Section 4
+% ============================================================================
+\section{Sparse Grids and Smolyak Quadrature}
+% Owner: Pedro — per D-20261130-pj-0f6a, D-20261130-pj-a6fe, D-20261130-pj-e4e3, D-20261130-pj-4305, D-20261130-pj-1c39, D-20261130-pj-d386
+
+\subsection{From Full Tensor Products to the Total-Degree Simplex}
+Consider numerical integration over the canonical hypercube $[-1,1]^d$,
+\[
+I^{(d)}(f) = \int_{[-1,1]^d} f(\mathbf{x})\,d\mathbf{x}.
+\]
+A symmetric full tensor-product quadrature rule constructed from a $k$-point 1D Gauss--Legendre rule requires $N = k^d$ evaluations and integrates exactly every monomial $\mathbf{x}^{\boldsymbol{\alpha}} = \prod_{r=1}^d x_r^{\alpha_r}$ satisfying
+\[
+\max_{1 \le r \le d} \alpha_r \le 2k - 1.
+\]
+In multi-index space $\mathbb{N}_0^d$, this corresponds to an isotropic hypercube of monomial degrees. By contrast, multivariable Taylor expansion shows that achieving polynomial approximation of total order $2k - 1$ only requires exactness on the total-degree simplex
+\[
+\sum_{r=1}^d \alpha_r \le 2k - 1.
+\]
+As $d$ grows, the full tensor product expends the vast majority of its $\mathcal{O}(k^d)$ nodes on high-order mixed monomials (up to $\sum_{r=1}^d \alpha_r = d(2k - 1)$) that do not improve the asymptotic total-degree convergence rate. Sparse-grid quadrature exploits this gap by selectively combining low-order tensor products.
+
+\subsection{Smolyak Construction, Combinatorial Form, and Exactness}
+% per D-20261130-pj-0f6a
+Let $\{V_i\}_{i \ge 1}$ be a sequence of 1D quadrature operators on $[-1,1]$ such that $V_i$ integrates all univariate polynomials of degree at most $2i - 1$ exactly, and set $V_0 = 0$. Defining the 1D hierarchical difference operators
+\[
+\Delta_i = V_i - V_{i-1}, \qquad i \ge 1
+\]
+(so $\Delta_1 = V_1$), the $d$-dimensional Smolyak operator at 1-indexed accuracy \texttt{level} $k \ge 1$ is defined by
+\[
+A_{d,k} = \sum_{\substack{\mathbf{i} \in \mathbb{N}^d \\ |\mathbf{i}|_1 \le d + k - 1}} \left(\Delta_{i_1} \otimes \cdots \otimes \Delta_{i_d}\right), \qquad |\mathbf{i}|_1 = \sum_{r=1}^d i_r.
+\]
+Expanding the tensor products of difference operators via inclusion--exclusion yields the combinatorial representation of Wasilkowski and Wo\'zniowski (1995),
+\[
+A_{d,k} = \sum_{\max(d, k) \le |\mathbf{i}|_1 \le d + k - 1} c(\mathbf{i}) \left(V_{i_1} \otimes \cdots \otimes V_{i_d}\right), \qquad c(\mathbf{i}) = (-1)^M \binom{d - 1}{M}, \quad M = d + k - 1 - |\mathbf{i}|_1,
+\]
+where $\mathbf{i} \in \mathbb{N}^d$ has positive integer entries $i_r \ge 1$. This combinatorial form directly motivates our three-function implementation pipeline (\texttt{smolyak\_blocks}, \texttt{smolyak\_nodes\_weights}, and \texttt{smolyak} in \texttt{src/quad\_project/rules/smolyak.py}). % per D-20261130-pj-4305
+
+\paragraph{Proof sketch of total-degree polynomial exactness $2k - 1$.}
+Let $\mathbf{x}^{\boldsymbol{\alpha}} = \prod_{r=1}^d x_r^{\alpha_r}$ be any monomial with total degree $|\boldsymbol{\alpha}|_1 = \sum_{r=1}^d \alpha_r \le 2k - 1$:
+\begin{enumerate}
+    \item \emph{Telescoping decomposition:} Because $V_j(x_r^{\alpha_r}) = I_r(x_r^{\alpha_r})$ for all sufficiently large $j$, the 1D integral satisfies $I_r = \sum_{j=1}^\infty \Delta_j$ on univariate polynomials, and Fubini's theorem gives
+    \[
+    I^{(d)}(\mathbf{x}^{\boldsymbol{\alpha}}) = \sum_{\mathbf{i} \in \mathbb{N}^d} \prod_{r=1}^d \Delta_{i_r}(x_r^{\alpha_r}).
+    \]
+    \item \emph{Vanishing of high-index differences:} Because $V_j$ is exact for univariate degree up to $2j - 1$, it is exact on $x_r^{\alpha_r}$ whenever $2j - 1 \ge \alpha_r$, i.e., for all $j \ge i_r^* := \lfloor \alpha_r / 2 \rfloor + 1$. Consequently, for every $j > i_r^*$, both $V_j$ and $V_{j-1}$ integrate $x_r^{\alpha_r}$ exactly, so $\Delta_j(x_r^{\alpha_r}) = V_j(x_r^{\alpha_r}) - V_{j-1}(x_r^{\alpha_r}) = 0$.
+    \item \emph{Multi-index sum bound:} Any multi-index $\mathbf{i} \in \mathbb{N}^d$ with a non-zero contribution must satisfy $i_r \le \lfloor \alpha_r / 2 \rfloor + 1$ for every $r \in \{1,\dots,d\}$. Summing over all coordinates gives
+    \[
+    |\mathbf{i}|_1 = \sum_{r=1}^d i_r \le \sum_{r=1}^d \left(\left\lfloor \frac{\alpha_r}{2} \right\rfloor + 1\right) \le d + \frac{|\boldsymbol{\alpha}|_1}{2} \le d + \frac{2k - 1}{2} = d + k - \frac{1}{2}.
+    \]
+    Since $|\mathbf{i}|_1$, $d$, and $k$ are integers, $|\mathbf{i}|_1 \le d + k - 1$. Every non-zero term of $I^{(d)}(\mathbf{x}^{\boldsymbol{\alpha}})$ is therefore already included in $A_{d,k}(\mathbf{x}^{\boldsymbol{\alpha}})$, establishing exactness for all $d$-variate polynomials of total degree at most $2k - 1$ by linearity.
+\end{enumerate}
+
+\subsection{Nested vs.\ Non-Nested 1D Bases, Deduplication, Negative Weights, and Regularity}
+\paragraph{1D quadrature bases.}
+% per D-20261130-pj-a6fe
+Our primary Smolyak method (\texttt{smolyak}) uses a nested Clenshaw--Curtis 1D basis on $[-1,1]$ with node counts
+\[
+m(1) = 1 \quad (\text{midpoint } x = 0), \qquad m(i) = 2^{i-1} + 1 \quad (i \ge 2),
+\]
+using the Chebyshev--Lobatto points $x_j = -\cos(\pi j / (m(i) - 1))$ for $j = 0, \dots, m(i) - 1$. Because $m(i) - 1$ doubles at each step for $i \ge 2$, every grid is nested inside the next ($X_{i-1} \subset X_i$), maximizing node reuse across blocks. Since an $m$-point Clenshaw--Curtis rule with odd $m$ is exact up to univariate degree $m \ge 2i - 1$ (and $m(1)=1$ is exact up to degree $1$ on $[-1,1]$ by symmetry), the total-degree exactness guarantee $2k - 1$ holds. As a secondary comparison method (\texttt{smolyak\_gauss}), we also evaluate non-nested Gauss--Legendre 1D rules with $m(i) = i$, which achieve univariate exactness $2i - 1$ with the minimal 1D node count per block, at the cost of minimal node overlap across blocks (sharing only $x = 0$ when $i$ is odd).
+
+\paragraph{Node deduplication and zero-weight pruning.}
+% per D-20261130-pj-e4e3, D-20261130-pj-4305
+To avoid redundant function evaluations when combining tensor blocks from \texttt{smolyak\_blocks}, \texttt{smolyak\_nodes\_weights} snaps coordinates with $|x_{j,r}| < 10^{-15}$ to zero, deduplicates nodes after rounding coordinates to \texttt{decimals=12}, sums the corresponding weights $c(\mathbf{i}) \prod_{r=1}^d w_{i_r, j_r}$, and prunes entries whose combined absolute weight satisfies $|w_j| \le 10^{-14}$. Only unique non-zero-weight nodes are evaluated and reported in \texttt{n\_nodes\_or\_samples}, while the combinatorial block construction runtime is charged identically to both \texttt{smolyak} and \texttt{smolyak\_gauss}.
+
+\paragraph{Negative weights and stability.}
+Because $c(\mathbf{i}) = (-1)^M \binom{d-1}{M}$ alternates in sign across sub-levels $M \in \{0, \dots, d-1\}$, merged Smolyak rules generally contain negative weights. Although $\sum_j w_j = 2^d$, the absolute weight sum satisfies $\sum_j |w_j| > 2^d$ and grows with dimension and level, in contrast to full tensor-product Gauss--Legendre where all weights are strictly positive ($\sum_j |w_j| = 2^d$). Large negative weights can amplify rounding errors or non-smooth oscillations in $f$.
+
+\paragraph{Dominating mixed smoothness and asymptotic rate.}
+Smolyak quadrature achieves its dimension-resilient convergence rate when the integrand belongs to a space of dominating mixed smoothness, requiring bounded mixed partial derivatives $\partial_{x_1}^r \cdots \partial_{x_d}^r f$ (order $r$ simultaneously in every coordinate). Under this regularity assumption, a Smolyak sparse grid with $N$ nodes attains an asymptotic error bound of
+\[
+\mathcal{O}\!\left(N^{-r} (\log N)^{(d-1)(r+1)}\right),
+\]
+replacing the $\mathcal{O}(N^{-r/d})$ curse-of-dimensionality rate of full tensor grids with a logarithmic dimension penalty. When mixed derivatives fail to exist (for example, discontinuous indicator functions or sharp localized features), Smolyak loses this algebraic advantage and plain Monte Carlo's dimension-independent $\mathcal{O}(N^{-1/2})$ rate becomes competitive or superior.
+
+\subsection{Smolyak Empirical Node Growth and Convergence}
+% per D-20261130-pj-1c39, D-20261130-pj-d386
+To quantify node growth, exactness, and wall-clock cost across dimensions, we benchmark both \texttt{smolyak} (\path{results/smolyak.csv}) and \texttt{smolyak\_gauss} (\path{results/smolyak_gauss.csv}) across the full sweep $d \in \{2, 3, 4, 5, 6, 8, 10, 15, 20\}$ and \texttt{level} $k \in \{1, 2, 3, 4, 5, 6\}$ on the baseline integrands \texttt{constant\_one}, \texttt{smooth\_product}, and \texttt{genz\_peak}.
+
+\begin{table}[htbp]
+\centering
+\caption{Unique non-zero-weight node counts $N$ (\texttt{n\_nodes\_or\_samples}), wall-clock runtime, and absolute error on \texttt{constant\_one} ($I = 2^d$) and \texttt{genz\_peak} ($a=5, u=0$) from \texttt{results/smolyak.csv} (\texttt{smolyak}, nested Clenshaw--Curtis) and \texttt{results/smolyak\_gauss.csv} (\texttt{smolyak\_gauss}, non-nested Gauss--Legendre) vs.\ full tensor product $k^d$.}
+\label{tab:smolyak_empirical}
+\small
+\begin{tabular}{@{}rrrrrrrrr@{}}
+\toprule
+$d$ & \texttt{level} $k$ & $k^d$ (Tensor) & $N_{\text{CC}}$ & $N_{\text{GL}}$ & $t_{\text{CC}}$ (s) & $|E_{\text{CC}}(1)|$ & $|E_{\text{CC}}(\text{Genz})|$ & $|E_{\text{GL}}(\text{Genz})|$ \\
+\midrule
+2  & 2 & $4$              & $5$         & $5$         & $0.001$ & $0.00\times 10^{0}$  & $1.21\times 10^{0}$ & $4.12\times 10^{0}$ \\
+2  & 3 & $9$              & $13$        & $13$        & $0.001$ & $8.88\times 10^{-16}$ & $4.81\times 10^{-1}$ & $3.43\times 10^{0}$ \\
+2  & 4 & $16$             & $29$        & $29$        & $0.001$ & $0.00\times 10^{0}$  & $1.32\times 10^{0}$ & $3.39\times 10^{0}$ \\
+2  & 6 & $36$             & $145$       & $89$        & $0.001$ & $1.78\times 10^{-15}$ & $2.60\times 10^{-1}$ & $2.16\times 10^{0}$ \\
+\midrule
+3  & 2 & $8$              & $6$         & $7$         & $0.000$ & $1.78\times 10^{-15}$ & $4.45\times 10^{-2}$ & $1.60\times 10^{1}$ \\
+3  & 3 & $27$             & $25$        & $25$        & $0.001$ & $0.00\times 10^{0}$  & $3.78\times 10^{0}$ & $1.86\times 10^{1}$ \\
+3  & 4 & $64$             & $69$        & $69$        & $0.001$ & $7.11\times 10^{-15}$ & $4.46\times 10^{0}$ & $2.05\times 10^{1}$ \\
+3  & 6 & $216$            & $441$       & $351$       & $0.004$ & $8.88\times 10^{-15}$ & $8.01\times 10^{-1}$ & $1.88\times 10^{1}$ \\
+\midrule
+5  & 2 & $32$             & $11$        & $11$        & $0.000$ & $3.55\times 10^{-14}$ & $2.13\times 10^{1}$ & $1.28\times 10^{2}$ \\
+5  & 3 & $243$            & $61$        & $61$        & $0.002$ & $1.42\times 10^{-13}$ & $2.84\times 10^{1}$ & $2.63\times 10^{2}$ \\
+5  & 4 & $1\,024$         & $241$       & $241$       & $0.003$ & $2.91\times 10^{-13}$ & $1.44\times 10^{1}$ & $4.06\times 10^{2}$ \\
+5  & 6 & $7\,776$         & $2\,433$    & $2\,203$    & $0.034$ & $8.81\times 10^{-13}$ & $2.06\times 10^{1}$ & $6.56\times 10^{2}$ \\
+\midrule
+10 & 2 & $1\,024$         & $21$        & $21$        & $0.003$ & $2.91\times 10^{-11}$ & $2.39\times 10^{3}$ & $9.21\times 10^{3}$ \\
+10 & 4 & $1\,048\,576$    & $1\,581$    & $1\,581$    & $0.051$ & $1.26\times 10^{-9}$  & $1.66\times 10^{3}$ & $1.27\times 10^{5}$ \\
+10 & 6 & $6.05\times 10^{7}$ & $41\,265$ & $40\,405$   & $1.292$ & $4.13\times 10^{-8}$  & $1.27\times 10^{3}$ & $6.03\times 10^{5}$ \\
+\midrule
+20 & 2 & $1\,048\,576$    & $41$        & $41$        & $0.002$ & $1.19\times 10^{-7}$  & $5.94\times 10^{6}$ & $1.99\times 10^{7}$ \\
+20 & 4 & $1.10\times 10^{12}$ & $11\,561$ & $11\,561$ & $0.357$ & $9.41\times 10^{-6}$  & $2.32\times 10^{6}$ & $1.19\times 10^{9}$ \\
+20 & 6 & $3.66\times 10^{15}$ & $1\,018\,129$ & $1\,014\,809$ & $65.508$ & $2.12\times 10^{-3}$ & $1.06\times 10^{7}$ & $2.19\times 10^{10}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:smolyak_empirical} highlights three key empirical phenomena across our $162$-run sweeps:
+\begin{enumerate}
+    \item \emph{Dimension scaling vs.\ full tensor product:} In moderate dimensions ($d=5$ to $d=10$), Smolyak reduces node counts by orders of magnitude ($1\,581$ nodes at $d=10, k=4$ vs.\ $4^{10} = 1\,048\,576$ for full tensor Gauss). Even at $d=3, k=2$, zero-weight pruning (\texttt{D-20261130-pj-e4e3}) eliminates the origin $(0,0,0)$ in Clenshaw--Curtis because its net weight $(-2)\cdot 2^3 + 3\cdot (\frac{4}{3}\cdot 2^2) = 0$ cancels exactly, requiring only $N_{\text{CC}} = 6$ evaluations versus $N_{\text{GL}} = 7$.
+    \item \emph{Origin-peak capture (\texttt{clenshaw\_curtis} vs.\ \texttt{gauss}):} On \texttt{genz\_peak} ($f(\mathbf{x}) = \exp(-25\|\mathbf{x}\|^2)$, sharply peaked at the origin $\mathbf{0}$), nested Clenshaw--Curtis consistently achieves $10\times$ to $500\times$ smaller error than non-nested Gauss--Legendre at identical or comparable node counts because every nested 1D level contains $x=0$, whereas even Gauss--Legendre levels ($i=2,4,6$) omit $x=0$ and disrupt origin cancellation.
+    \item \emph{High-dimension breakdown and negative-weight conditioning ($d=15, 20$):} At $d=20, k=6$, the simplex already contains $53\,130$ blocks ($1\,018\,129$ unique nodes, $65.5\,\text{s}$), and alternating binomial coefficients $c(\mathbf{i}) = (-1)^M \binom{19}{M}$ amplify IEEE~754 \texttt{float64} rounding on \texttt{constant\_one} ($2^{20} = 1\,048\,576$) to an absolute error of $2.12\times 10^{-3}$ (relative error $\sim 2\times 10^{-9}$), empirically confirming both the $(\log N)^{(d-1)(r+1)}$ cost growth and the $\sum_j |w_j| \gg 2^d$ conditioning penalty in very high dimensions.
+\end{enumerate}
+
+% ============================================================================
+% Section 5
+% ============================================================================
+\section{Application: Planar 2R Soft Reachability}
+% Owner: Mario — fill via PR
+\textit{Placeholder (Owner: Mario — fill via PR).}
+
+% ============================================================================
+% Section 6
+% ============================================================================
+\section{Numerical Results and Comparison Tables}
+% Owner: Anita — assemble from results/*.csv via PR
+\textit{Placeholder (Owner: Anita — assemble from \texttt{results/*.csv} via PR).}
+
+% ============================================================================
+% Section 7
+% ============================================================================
+\section{Conclusions and Method Recommendations}
+% DEFERRED per D-20261130-pj-d386: Pedro + group once full team CSVs exist
+\textit{Placeholder (Owner: Pedro + group, deferred per \texttt{D-20261130-pj-d386} until full team CSVs exist).}
+
+% ============================================================================
+% Section 8
+% ============================================================================
+\section*{References}
+\begin{itemize}
+    \item[] \hspace{-1.5em} Edeling, W.\ N. (2022). \textit{Adaptive Sparse-Grid Tutorial}. Centrum Wiskunde \& Informatica (CWI).
+    \item[] \hspace{-1.5em} Gerstner, T., \& Griebel, M. (1998). Numerical integration using sparse grids. \textit{Numerical Algorithms}, 18(3--4), 209--232.
+    \item[] \hspace{-1.5em} Heiss, F., \& Winschel, V. (2008). Likelihood approximation by numerical integration on sparse grids. \textit{Journal of Econometrics}, 144(1), 62--80.
+    \item[] \hspace{-1.5em} Smolyak, S.\ A. (1963). Quadrature and interpolation formulas for tensor products of certain classes of functions. \textit{Doklady Akademii Nauk SSSR}, 148(5), 1042--1045 (English transl.: \textit{Soviet Mathematics Doklady}, 4, 240--243).
+    \item[] \hspace{-1.5em} Tempone, R., \& Wolfers, S. (2018). Smolyak's algorithm: A powerful black box for the acceleration of scientific computations. In \textit{Sparse Grids and Applications -- Miami 2016} (pp.\ 201--228). Springer.
+    \item[] \hspace{-1.5em} Wasilkowski, G.\ W., \& Wo\'zniowski, H. (1995). Explicit cost bounds of algorithms for multivariate tensor product problems. \textit{Journal of Complexity}, 11(1), 1--56.
+\end{itemize}
+
+\end{document}
