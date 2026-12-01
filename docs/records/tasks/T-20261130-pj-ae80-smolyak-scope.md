@@ -53,8 +53,10 @@ None.
 - D-20261130-pj-e4e3 — Floating-point node deduplication, zero-weight pruning, and unique-node cost accounting
 - D-20261130-pj-4305 — Three-function pipeline in smolyak.py separating combinatorial blocks, nodes/weights, and integral evaluation
 - D-20261130-pj-1c39 — Full dimension and level benchmark sweep (d=2..20, k=1..6) and separate smolyak vs smolyak_gauss CSV outputs
-- D-20261130-pj-dc4f — Comparison notebook CSV ingestion and deferral of visual design until CSVs exist
+- D-20261130-pj-dc4f — Comparison notebook CSV ingestion and deferral of visual design until CSVs exist (superseded by D-20261201-pj-8790)
 - D-20261130-pj-d386 — LaTeX report skeleton and staged drafting of Pedro's report sections
+- D-20261201-pj-4218 — Dimension-dependent Smolyak level schedule instead of adding extra integrands (supersedes D-20261130-pj-1c39)
+- D-20261201-pj-8790 — Comparison notebook figure set, p25-p75 median MC bands, and 1e-2 relative break-even threshold (supersedes D-20261130-pj-dc4f)
 
 ## Auto decisions
 
@@ -81,11 +83,16 @@ None.
   - `tests/test_smolyak.py`: Authored by separate Test Author subagent (107 test cases; `111 passed in 1.02s` together with `tests/test_contracts_smoke.py`).
   - `results/smolyak.csv` and `results/smolyak_gauss.csv`: Generated 162 rows each across $d \in \{2,3,4,5,6,8,10,15,20\} \times k \in \{1..6\}$ on `constant_one`, `smooth_product`, and `genz_peak`.
   - `report/main.tex`: Created LaTeX report skeleton with all 8 sections and completed Section 4 with empirical Table 1 (`per D-20261130-pj-d386`).
-- Pending Step 2 (blocked on deferred values `compare_multiseed_aggregation`, `compare_figure_set` in `D-20261130-pj-dc4f` and `report_sections_1_and_7_content` in `D-20261130-pj-d386`): `notebooks/compare_*.ipynb` and Sections 1 & 7 of `report/main.tex`.
+- Step 2 approved and completed (2026-12-01):
+  - `src/quad_project/rules/smolyak.py`: Updated `SMOLYAK_BENCHMARK_LEVELS` to dimension-dependent schedule (`d=2: 1..10`, `d=3: 1..12`, `d=4: 1..10`, `d=5: 1..9`, `d>=6: 1..6`, `per D-20261201-pj-4218`) and updated citations across `smolyak.py`, `tests/test_smolyak.py`, `docs/glossary.md`, and `report/main.tex`.
+  - `results/smolyak.csv` and `results/smolyak_gauss.csv`: Regenerated 213 rows each (426 total) across the extended schedule.
+  - `report/main.tex`: Updated Table 1 in Section 4 with `d=2, k=10` (`err=6.02e-9`) and `d=3, k=12` (`err=2.03e-4`); verified two-pass `/usr/bin/pdflatex` (5 pages, 0 errors).
+  - `notebooks/compare_methods.ipynb`: Created and executed all 6 code cells implementing `D-20261201-pj-8790` (excludes `results/example_fake.csv`, median + p25–p75 bands, 4 approved figures, `1e-2` relative break-even target).
+- Remaining deferred item: Report Sections 1 & 7 in `report/main.tex` (`report_sections_1_and_7_content` in `D-20261130-pj-d386`) until Kai's and Mario's CSVs land in `results/`.
 
 ## Audit
 
-clean for Step 1 (2026-11-30) — all Step 1 constructs trace to `D-20261130-pj-0f6a`, `D-20261130-pj-a6fe`, `D-20261130-pj-e4e3`, `D-20261130-pj-4305`, `D-20261130-pj-1c39`, `D-20261130-pj-d386`; zero glossary drift; only `D-20261130-pj-dc4f` remains `--unbuilt` pending deferred comparison notebook choices.
+clean for Steps 1 and 2 (2026-12-01) — zero `--unbuilt` decisions, zero superseded citations, zero glossary drift, 111/111 pytest passing, `notebooks/compare_methods.ipynb` executed end-to-end, `report/main.tex` compiled cleanly with `/usr/bin/pdflatex`.
 
 ## Detours
 
