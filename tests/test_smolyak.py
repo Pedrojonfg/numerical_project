@@ -36,7 +36,7 @@ def test_invalid_dimension_or_level_raises_value_error(d: int, level: int) -> No
     """Reject d < 1 or level < 1 (1-indexed level >= 1, per D-20261130-pj-0f6a)."""
     smolyak_blocks = _import_smolyak_blocks()
     smolyak_nodes_weights = _import_smolyak_nodes_weights()
-    constant_one = get_integrand("constant_one")  # per D-20261130-pj-1c39
+    constant_one = get_integrand("constant_one")  # per D-20261201-pj-4218
 
     assert d < MIN_LEVEL or level < MIN_LEVEL  # per D-20261130-pj-0f6a
     with pytest.raises(ValueError):
@@ -51,7 +51,7 @@ def test_invalid_dimension_or_level_raises_value_error(d: int, level: int) -> No
 def test_unknown_rule_raises_value_error() -> None:
     """Reject unsupported 1D rule names (per D-20261130-pj-a6fe)."""
     smolyak_nodes_weights = _import_smolyak_nodes_weights()
-    constant_one = get_integrand("constant_one")  # per D-20261130-pj-1c39
+    constant_one = get_integrand("constant_one")  # per D-20261201-pj-4218
 
     with pytest.raises(ValueError):
         smolyak_nodes_weights(2, 2, rule="unknown")  # per D-20261130-pj-a6fe
@@ -189,7 +189,7 @@ def test_hand_verified_unique_node_counts_and_weights() -> None:
 def test_default_rule_is_clenshaw_curtis() -> None:
     """Confirm default rule matches rule='clenshaw_curtis' (per D-20261130-pj-a6fe)."""
     smolyak_nodes_weights = _import_smolyak_nodes_weights()
-    genz_peak = get_integrand("genz_peak")  # per D-20261130-pj-1c39
+    genz_peak = get_integrand("genz_peak")  # per D-20261201-pj-4218
 
     n_def, w_def = smolyak_nodes_weights(3, 3)
     n_cc, w_cc = smolyak_nodes_weights(3, 3, rule=DEFAULT_1D_RULE)  # per D-20261130-pj-a6fe
@@ -220,7 +220,7 @@ def test_d1_gauss_equivalence(level: int) -> None:
 def test_smolyak_invokes_integrand_once_with_unique_node_batch(rule: str) -> None:
     """Verify f is called once per smolyak() call with a 2D array of shape (N, d)."""
     smolyak_nodes_weights = _import_smolyak_nodes_weights()
-    smooth_product = get_integrand("smooth_product")  # per D-20261130-pj-1c39
+    smooth_product = get_integrand("smooth_product")  # per D-20261201-pj-4218
     call_shapes: list[tuple[int, ...]] = []
 
     def spy_integrand(x: np.ndarray) -> np.ndarray:
@@ -246,7 +246,7 @@ def test_core_constant_and_smooth_product_exact(
     integrand_name: str, d: int, level: int, rule: str
 ) -> None:
     """Integrate constant_one and smooth_product to 2^d across d=2..5, level=1..3."""
-    integrand = get_integrand(integrand_name)  # per D-20261130-pj-1c39
+    integrand = get_integrand(integrand_name)  # per D-20261201-pj-4218
     estimate = smolyak(integrand, d, level, rule=rule)  # per D-20261130-pj-a6fe
     assert estimate == pytest.approx(2.0**d, rel=1e-12)
 
@@ -282,7 +282,7 @@ def test_total_degree_polynomial_exactness_and_boundary() -> None:
 # Value: protects=convergence of default nested Clenshaw-Curtis Smolyak on non-separable genz_peak; fails_when=higher-level CC weights lose accuracy or origin-peak nesting degrades; why_new=verifies non-polynomial convergence on the core genz_peak benchmark; seam=none
 def test_genz_peak_convergence_d2_clenshaw_curtis() -> None:
     """Error on genz_peak in d=2 decreases from level=2 to level=8 (< 5e-3) under default rule."""
-    genz_peak = get_integrand("genz_peak")  # per D-20261130-pj-1c39
+    genz_peak = get_integrand("genz_peak")  # per D-20261201-pj-4218
     exact = genz_peak.exact_integral(2)
     assert exact is not None
 

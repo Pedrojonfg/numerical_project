@@ -45,7 +45,7 @@
 % Section 4
 % ============================================================================
 \section{Sparse Grids and Smolyak Quadrature}
-% Owner: Pedro — per D-20261130-pj-0f6a, D-20261130-pj-a6fe, D-20261130-pj-e4e3, D-20261130-pj-4305, D-20261130-pj-1c39, D-20261130-pj-d386
+% Owner: Pedro — per D-20261130-pj-0f6a, D-20261130-pj-a6fe, D-20261130-pj-e4e3, D-20261130-pj-4305, D-20261201-pj-4218, D-20261130-pj-d386
 
 \subsection{From Full Tensor Products to the Total-Degree Simplex}
 Consider numerical integration over the canonical hypercube $[-1,1]^d$,
@@ -117,8 +117,8 @@ Smolyak quadrature achieves its dimension-resilient convergence rate when the in
 replacing the $\mathcal{O}(N^{-r/d})$ curse-of-dimensionality rate of full tensor grids with a logarithmic dimension penalty. When mixed derivatives fail to exist (for example, discontinuous indicator functions or sharp localized features), Smolyak loses this algebraic advantage and plain Monte Carlo's dimension-independent $\mathcal{O}(N^{-1/2})$ rate becomes competitive or superior.
 
 \subsection{Smolyak Empirical Node Growth and Convergence}
-% per D-20261130-pj-1c39, D-20261130-pj-d386
-To quantify node growth, exactness, and wall-clock cost across dimensions, we benchmark both \texttt{smolyak} (\path{results/smolyak.csv}) and \texttt{smolyak\_gauss} (\path{results/smolyak_gauss.csv}) across the full sweep $d \in \{2, 3, 4, 5, 6, 8, 10, 15, 20\}$ and \texttt{level} $k \in \{1, 2, 3, 4, 5, 6\}$ on the baseline integrands \texttt{constant\_one}, \texttt{smooth\_product}, and \texttt{genz\_peak}.
+% per D-20261201-pj-4218, D-20261130-pj-d386
+To quantify node growth, exactness, and wall-clock cost across dimensions, we benchmark both \texttt{smolyak} (\path{results/smolyak.csv}) and \texttt{smolyak\_gauss} (\path{results/smolyak_gauss.csv}) across $d \in \{2, 3, 4, 5, 6, 8, 10, 15, 20\}$ with a dimension-dependent \texttt{level} schedule ($k \in \{1,\dots,10\}$ for $d=2,4$; $k \in \{1,\dots,12\}$ for $d=3$; $k \in \{1,\dots,9\}$ for $d=5$; and $k \in \{1,\dots,6\}$ for $d \in \{6, 8, 10, 15, 20\}$) on the baseline integrands \texttt{constant\_one}, \texttt{smooth\_product}, and \texttt{genz\_peak} ($213$ runs per method).
 
 \begin{table}[htbp]
 \centering
@@ -129,33 +129,33 @@ To quantify node growth, exactness, and wall-clock cost across dimensions, we be
 \toprule
 $d$ & \texttt{level} $k$ & $k^d$ (Tensor) & $N_{\text{CC}}$ & $N_{\text{GL}}$ & $t_{\text{CC}}$ (s) & $|E_{\text{CC}}(1)|$ & $|E_{\text{CC}}(\text{Genz})|$ & $|E_{\text{GL}}(\text{Genz})|$ \\
 \midrule
-2  & 2 & $4$              & $5$         & $5$         & $0.001$ & $0.00\times 10^{0}$  & $1.21\times 10^{0}$ & $4.12\times 10^{0}$ \\
-2  & 3 & $9$              & $13$        & $13$        & $0.001$ & $8.88\times 10^{-16}$ & $4.81\times 10^{-1}$ & $3.43\times 10^{0}$ \\
-2  & 4 & $16$             & $29$        & $29$        & $0.001$ & $0.00\times 10^{0}$  & $1.32\times 10^{0}$ & $3.39\times 10^{0}$ \\
-2  & 6 & $36$             & $145$       & $89$        & $0.001$ & $1.78\times 10^{-15}$ & $2.60\times 10^{-1}$ & $2.16\times 10^{0}$ \\
+2  & 2  & $4$               & $5$         & $5$         & $0.001$ & $0.00\times 10^{0}$   & $1.21\times 10^{0}$  & $4.12\times 10^{0}$ \\
+2  & 6  & $36$              & $145$       & $89$        & $0.001$ & $1.78\times 10^{-15}$ & $2.60\times 10^{-1}$ & $2.16\times 10^{0}$ \\
+2  & 8  & $64$              & $705$       & $201$       & $0.002$ & $4.44\times 10^{-16}$ & $3.40\times 10^{-3}$ & $1.13\times 10^{0}$ \\
+2  & 10 & $100$             & $3\,329$    & $381$       & $0.012$ & $1.78\times 10^{-15}$ & $6.02\times 10^{-9}$ & $4.95\times 10^{-1}$ \\
 \midrule
-3  & 2 & $8$              & $6$         & $7$         & $0.000$ & $1.78\times 10^{-15}$ & $4.45\times 10^{-2}$ & $1.60\times 10^{1}$ \\
-3  & 3 & $27$             & $25$        & $25$        & $0.001$ & $0.00\times 10^{0}$  & $3.78\times 10^{0}$ & $1.86\times 10^{1}$ \\
-3  & 4 & $64$             & $69$        & $69$        & $0.001$ & $7.11\times 10^{-15}$ & $4.46\times 10^{0}$ & $2.05\times 10^{1}$ \\
-3  & 6 & $216$            & $441$       & $351$       & $0.004$ & $8.88\times 10^{-15}$ & $8.01\times 10^{-1}$ & $1.88\times 10^{1}$ \\
+3  & 2  & $8$               & $6$         & $7$         & $0.000$ & $1.78\times 10^{-15}$ & $4.45\times 10^{-2}$ & $1.60\times 10^{1}$ \\
+3  & 6  & $216$             & $441$       & $351$       & $0.004$ & $8.88\times 10^{-15}$ & $8.01\times 10^{-1}$ & $1.88\times 10^{1}$ \\
+3  & 10 & $1\,000$          & $13\,953$   & $3\,407$    & $0.089$ & $7.11\times 10^{-15}$ & $3.56\times 10^{-2}$ & $8.27\times 10^{0}$ \\
+3  & 12 & $1\,728$          & $72\,705$   & $7\,973$    & $0.469$ & $8.88\times 10^{-15}$ & $2.03\times 10^{-4}$ & $4.31\times 10^{0}$ \\
 \midrule
-5  & 2 & $32$             & $11$        & $11$        & $0.000$ & $3.55\times 10^{-14}$ & $2.13\times 10^{1}$ & $1.28\times 10^{2}$ \\
-5  & 3 & $243$            & $61$        & $61$        & $0.002$ & $1.42\times 10^{-13}$ & $2.84\times 10^{1}$ & $2.63\times 10^{2}$ \\
-5  & 4 & $1\,024$         & $241$       & $241$       & $0.003$ & $2.91\times 10^{-13}$ & $1.44\times 10^{1}$ & $4.06\times 10^{2}$ \\
-5  & 6 & $7\,776$         & $2\,433$    & $2\,203$    & $0.034$ & $8.81\times 10^{-13}$ & $2.06\times 10^{1}$ & $6.56\times 10^{2}$ \\
+5  & 2  & $32$              & $11$        & $11$        & $0.000$ & $3.55\times 10^{-14}$ & $2.13\times 10^{1}$  & $1.28\times 10^{2}$ \\
+5  & 4  & $1\,024$          & $241$       & $241$       & $0.003$ & $2.91\times 10^{-13}$ & $1.44\times 10^{1}$  & $4.06\times 10^{2}$ \\
+5  & 6  & $7\,776$          & $2\,433$    & $2\,203$    & $0.034$ & $8.81\times 10^{-13}$ & $2.06\times 10^{1}$  & $6.56\times 10^{2}$ \\
+5  & 9  & $59\,049$         & $51\,713$   & $28\,553$   & $0.953$ & $1.04\times 10^{-12}$ & $6.68\times 10^{0}$  & $7.57\times 10^{2}$ \\
 \midrule
-10 & 2 & $1\,024$         & $21$        & $21$        & $0.003$ & $2.91\times 10^{-11}$ & $2.39\times 10^{3}$ & $9.21\times 10^{3}$ \\
-10 & 4 & $1\,048\,576$    & $1\,581$    & $1\,581$    & $0.051$ & $1.26\times 10^{-9}$  & $1.66\times 10^{3}$ & $1.27\times 10^{5}$ \\
-10 & 6 & $6.05\times 10^{7}$ & $41\,265$ & $40\,405$   & $1.292$ & $4.13\times 10^{-8}$  & $1.27\times 10^{3}$ & $6.03\times 10^{5}$ \\
+10 & 2  & $1\,024$          & $21$        & $21$        & $0.003$ & $2.91\times 10^{-11}$ & $2.39\times 10^{3}$  & $9.21\times 10^{3}$ \\
+10 & 4  & $1\,048\,576$     & $1\,581$    & $1\,581$    & $0.051$ & $1.26\times 10^{-9}$  & $1.66\times 10^{3}$  & $1.27\times 10^{5}$ \\
+10 & 6  & $6.05\times 10^{7}$ & $41\,265$ & $40\,405$   & $1.292$ & $4.13\times 10^{-8}$  & $1.27\times 10^{3}$  & $6.03\times 10^{5}$ \\
 \midrule
-20 & 2 & $1\,048\,576$    & $41$        & $41$        & $0.002$ & $1.19\times 10^{-7}$  & $5.94\times 10^{6}$ & $1.99\times 10^{7}$ \\
-20 & 4 & $1.10\times 10^{12}$ & $11\,561$ & $11\,561$ & $0.357$ & $9.41\times 10^{-6}$  & $2.32\times 10^{6}$ & $1.19\times 10^{9}$ \\
-20 & 6 & $3.66\times 10^{15}$ & $1\,018\,129$ & $1\,014\,809$ & $65.508$ & $2.12\times 10^{-3}$ & $1.06\times 10^{7}$ & $2.19\times 10^{10}$ \\
+20 & 2  & $1\,048\,576$     & $41$        & $41$        & $0.002$ & $1.19\times 10^{-7}$  & $5.94\times 10^{6}$  & $1.99\times 10^{7}$ \\
+20 & 4  & $1.10\times 10^{12}$ & $11\,561$ & $11\,561$  & $0.357$ & $9.41\times 10^{-6}$  & $2.32\times 10^{6}$  & $1.19\times 10^{9}$ \\
+20 & 6  & $3.66\times 10^{15}$ & $1\,018\,129$ & $1\,014\,809$ & $65.508$ & $2.12\times 10^{-3}$ & $1.06\times 10^{7}$ & $2.19\times 10^{10}$ \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Table~\ref{tab:smolyak_empirical} highlights three key empirical phenomena across our $162$-run sweeps:
+Table~\ref{tab:smolyak_empirical} highlights three key empirical phenomena across our $213$-run sweeps:
 \begin{enumerate}
     \item \emph{Dimension scaling vs.\ full tensor product:} In moderate dimensions ($d=5$ to $d=10$), Smolyak reduces node counts by orders of magnitude ($1\,581$ nodes at $d=10, k=4$ vs.\ $4^{10} = 1\,048\,576$ for full tensor Gauss). Even at $d=3, k=2$, zero-weight pruning (\texttt{D-20261130-pj-e4e3}) eliminates the origin $(0,0,0)$ in Clenshaw--Curtis because its net weight $(-2)\cdot 2^3 + 3\cdot (\frac{4}{3}\cdot 2^2) = 0$ cancels exactly, requiring only $N_{\text{CC}} = 6$ evaluations versus $N_{\text{GL}} = 7$.
     \item \emph{Origin-peak capture (\texttt{clenshaw\_curtis} vs.\ \texttt{gauss}):} On \texttt{genz\_peak} ($f(\mathbf{x}) = \exp(-25\|\mathbf{x}\|^2)$, sharply peaked at the origin $\mathbf{0}$), nested Clenshaw--Curtis consistently achieves $10\times$ to $500\times$ smaller error than non-nested Gauss--Legendre at identical or comparable node counts because every nested 1D level contains $x=0$, whereas even Gauss--Legendre levels ($i=2,4,6$) omit $x=0$ and disrupt origin cancellation.

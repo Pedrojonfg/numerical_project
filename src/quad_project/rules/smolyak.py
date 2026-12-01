@@ -36,15 +36,25 @@ SMOLYAK_BENCHMARK_DIMENSIONS: tuple[int, ...] = (
     10,
     15,
     20,
-)  # per D-20261130-pj-1c39
-SMOLYAK_BENCHMARK_LEVELS: tuple[int, ...] = (1, 2, 3, 4, 5, 6)  # per D-20261130-pj-1c39
+)  # per D-20261201-pj-4218
+SMOLYAK_BENCHMARK_LEVELS: dict[int, tuple[int, ...]] = {
+    2: tuple(range(1, 11)),
+    3: tuple(range(1, 13)),
+    4: tuple(range(1, 11)),
+    5: tuple(range(1, 10)),
+    6: tuple(range(1, 7)),
+    8: tuple(range(1, 7)),
+    10: tuple(range(1, 7)),
+    15: tuple(range(1, 7)),
+    20: tuple(range(1, 7)),
+}  # per D-20261201-pj-4218
 SMOLYAK_CORE_INTEGRANDS: tuple[str, ...] = (
     "constant_one",
     "smooth_product",
     "genz_peak",
-)  # per D-20261130-pj-1c39
-SMOLYAK_PRIMARY_CSV: Path = Path("results/smolyak.csv")  # per D-20261130-pj-1c39
-SMOLYAK_SECONDARY_CSV: Path = Path("results/smolyak_gauss.csv")  # per D-20261130-pj-1c39
+)  # per D-20261201-pj-4218
+SMOLYAK_PRIMARY_CSV: Path = Path("results/smolyak.csv")  # per D-20261201-pj-4218
+SMOLYAK_SECONDARY_CSV: Path = Path("results/smolyak_gauss.csv")  # per D-20261201-pj-4218
 SMOLYAK_TIMING_INCLUDES_BLOCKS: bool = True  # per D-20261130-pj-4305
 
 _DEDUP_CHUNK_POINTS = 500_000
@@ -303,12 +313,12 @@ def run_smolyak_benchmarks(
     primary_rows: list[Result] = []
     secondary_rows: list[Result] = []
     rule_configs = (
-        ("clenshaw_curtis", "smolyak", primary_rows),  # per D-20261130-pj-a6fe, per D-20261130-pj-1c39
-        ("gauss", "smolyak_gauss", secondary_rows),  # per D-20261130-pj-a6fe, per D-20261130-pj-1c39
+        ("clenshaw_curtis", "smolyak", primary_rows),  # per D-20261130-pj-a6fe, per D-20261201-pj-4218
+        ("gauss", "smolyak_gauss", secondary_rows),  # per D-20261130-pj-a6fe, per D-20261201-pj-4218
     )
 
-    for d in SMOLYAK_BENCHMARK_DIMENSIONS:  # per D-20261130-pj-1c39
-        for level in SMOLYAK_BENCHMARK_LEVELS:  # per D-20261130-pj-1c39
+    for d in SMOLYAK_BENCHMARK_DIMENSIONS:  # per D-20261201-pj-4218
+        for level in SMOLYAK_BENCHMARK_LEVELS[d]:  # per D-20261201-pj-4218
             t_blocks0 = time.perf_counter()
             blocks = smolyak_blocks(d, level)  # per D-20261130-pj-4305
             blocks_seconds = time.perf_counter() - t_blocks0
@@ -321,7 +331,7 @@ def run_smolyak_benchmarks(
                 assemble_seconds = time.perf_counter() - t_assemble0
                 n_nodes = int(nodes.shape[0])  # per D-20261130-pj-e4e3
 
-                for integrand_name in SMOLYAK_CORE_INTEGRANDS:  # per D-20261130-pj-1c39
+                for integrand_name in SMOLYAK_CORE_INTEGRANDS:  # per D-20261201-pj-4218
                     integrand = get_integrand(integrand_name)
                     t_eval0 = time.perf_counter()
                     value = float(np.dot(weights, np.asarray(integrand(nodes), dtype=float)))
@@ -349,8 +359,8 @@ def run_smolyak_benchmarks(
         if path.exists():
             path.unlink()
 
-    append_results(primary_csv, primary_rows)  # per D-20261130-pj-1c39
-    append_results(secondary_csv, secondary_rows)  # per D-20261130-pj-1c39
+    append_results(primary_csv, primary_rows)  # per D-20261201-pj-4218
+    append_results(secondary_csv, secondary_rows)  # per D-20261201-pj-4218
     return primary_csv, secondary_csv
 
 
