@@ -42,3 +42,20 @@ def test_genz_peak_converges():
     err_fine = abs(tensor_gauss(f, d, 20) - f.exact_integral(d))
     assert err_fine < err_coarse
     assert err_fine < 1e-6
+
+
+def test_sweep_rows_follow_contract(tmp_path):
+    from quad_project.results_io import load_results
+    from quad_project.rules.tensor_experiments import run_tensor_sweep, write_sweep_csv
+
+    results = run_tensor_sweep(
+        integrands=["constant_one", "genz_peak"], dims=[2, 3], n_per_dim=range(1, 50), max_nodes=500
+    )
+    assert results
+    assert all(r.method == "tensor" and r.seed is None for r in results)
+    assert all(r.n_nodes_or_samples <= 500 for r in results)
+    assert all(r.error < 1e-12 for r in results if r.integrand == "constant_one")
+
+    path = write_sweep_csv(results, tmp_path / "tensor_gauss.csv")
+    write_sweep_csv(results, path)  # re-running overwrites instead of duplicating
+    assert len(load_results(path)) == len(results)
