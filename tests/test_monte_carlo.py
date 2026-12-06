@@ -5,7 +5,7 @@ from quad_project.rules.monte_carlo import monte_carlo
 
 
 def test_constant_one_is_exact():
-    # f = 1: la media es 1, así que el resultado es justo 2^d
+    # f = 1: the mean is 1, so the result is exactly 2^d
     assert monte_carlo(ConstantOne(), 5, 1000, seed=0) == 2**5
 
 
