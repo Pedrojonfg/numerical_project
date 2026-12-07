@@ -7,7 +7,7 @@ from quad_project.rules.tensor import tensor_gauss
 from quad_project.types import Result
 
 N_SAMPLES = [100, 1000, 10000, 100000]
-SEEDS = range(10)
+SEEDS = range(30)
 REFERENCE_N_PER_DIM = 400
 
 f = Robot2RSoftReach()
