@@ -174,7 +174,12 @@ Table~\ref{tab:smolyak_empirical} highlights three key empirical phenomena acros
 % ============================================================================
 \section{Numerical Results and Comparison Tables}
 % Owner: Anita — assemble from results/*.csv via PR
-\textit{Placeholder (Owner: Anita — assemble from \texttt{results/*.csv} via PR).}
+Tables~\ref{tab:results_constant_one}--\ref{tab:results_smooth_product} report, for every
+test function and dimension $d$, the largest run of each method: the number of points
+(quadrature nodes or Monte Carlo samples) and the absolute error against the exact integral.
+They are generated automatically from \texttt{results/*.csv} by \texttt{scripts/make_tables.py}.
+
+\input{tables}
 
 % ============================================================================
 % Section 7
