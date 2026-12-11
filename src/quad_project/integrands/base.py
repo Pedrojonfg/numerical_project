@@ -1,3 +1,17 @@
+"""
+Shared test integrands (practice problems) for the method contest.
+
+Every function here:
+  * is integrated over the box [-1, 1]^d (every coordinate between -1 and 1);
+  * takes x with shape (n, d) -- n points, each with d coordinates --
+    and returns shape (n,) -- one value per point;
+  * knows its exact integral, so each method can report its error
+    (error = |estimated value - exact value|).
+
+The registry name (e.g. "constant_one") is the value written in the
+`integrand` column of the results CSV files.
+"""
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -28,7 +42,13 @@ class NamedIntegrand:
 
 @dataclass
 class ConstantOne(NamedIntegrand):
-    """f(x) = 1. Exact integral over [-1,1]^d is 2^d."""
+    """
+    Sanity check: f(x) = 1 everywhere.
+
+    The integral is just the volume of the box [-1, 1]^d, which is 2^d
+    (d=1 -> 2, d=2 -> 4, d=3 -> 8, ...). Any correct method should get
+    this (almost) exactly; if not, there is a bug in the method.
+    """
 
     name: str = "constant_one"
 
@@ -42,7 +62,15 @@ class ConstantOne(NamedIntegrand):
 
 @dataclass
 class SmoothProduct(NamedIntegrand):
-    """f(x) = prod_i (1 + x_i). Separable; exact integral 2^d on [-1,1]^d."""
+    """
+    Easy smooth problem: f(x) = (1 + x_1)(1 + x_2)...(1 + x_d).
+
+    "Separable": it is a product of the same 1D function in each direction,
+    so the d-dimensional integral is the 1D integral raised to the power d.
+    In 1D, the integral of (1 + x) from -1 to 1 is 2, so the exact answer
+    is 2^d. It is a degree-1 polynomial in each variable, so Gauss rules
+    integrate it exactly even with very few points.
+    """
 
     name: str = "smooth_product"
 
@@ -58,12 +86,18 @@ class SmoothProduct(NamedIntegrand):
 @dataclass
 class GenzPeak(NamedIntegrand):
     """
-    Gaussian-like peak on [-1,1]^d (Genz-inspired, adapted from [0,1] formulas).
+    Harder problem: a narrow bell-shaped "hill" (Genz-style peak test).
 
-    f(x) = exp(-sum_i a_i^2 (x_i - u_i)^2)
+        f(x) = exp( -sum_i a^2 (x_i - u)^2 )
 
-    Default a_i = 5, u_i = 0 (peak at origin). Exact integral via product of
-    1D Gaussian integrals truncated to [-1,1] (scipy).
+    u = centre of the hill (default 0, the middle of the box).
+    a = sharpness (default 5): larger a -> narrower, harder-to-catch peak.
+
+    Not a polynomial, so no rule integrates it exactly; it shows how fast
+    each method's error shrinks as we add more points.
+
+    Exact value: it is still separable, so it equals (1D integral)^d, and the
+    1D integral has a closed form using the error function erf (from scipy).
     """
 
     name: str = "genz_peak"
