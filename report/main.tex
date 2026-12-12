@@ -3,10 +3,12 @@
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
 \usepackage{amsmath,amssymb}
+\usepackage{array}
 \usepackage{booktabs}
+\usepackage{tabularx}
 \usepackage[margin=2.5cm]{geometry}
-\usepackage{hyperref}
 \usepackage{graphicx}
+\usepackage{hyperref}
 \usepackage{float}
 
 \title{Multidimensional Quadrature: Tensor Gauss, Monte Carlo, and Smolyak Sparse Grids with Application to 2R Soft Reachability}
@@ -18,23 +20,50 @@
 \maketitle
 
 \begin{abstract}
-% DEFERRED per D-20261130-pj-d386: finalize after full team CSVs and section drafts are assembled.
-\textit{Placeholder: Brief project abstract summarizing the curse of dimensionality, method comparison (tensor-product Gauss--Legendre, Monte Carlo, and Smolyak sparse grids), planar 2R soft reachability application, and dimension-dependent recommendations.}
+% Owner: Pedro (per D-20261211-pj-cd69)
+We study numerical integration over the canonical hypercube $[-1,1]^d$ across three methodological families: full tensor-product Gauss--Legendre quadrature, plain Monte Carlo sampling, and Smolyak sparse-grid quadrature (both nested Clenshaw--Curtis \texttt{smolyak} and non-nested Gauss--Legendre \texttt{smolyak\_gauss}). Under a unified evaluation contract (exactness on three closed-form benchmarks for $d=2\dots 20$, an applied planar 2R robot soft-reachability integral in $d=2$, and a discontinuous unit-ball indicator in $d \in \{2,5\}$), our experiments show that no single method dominates everywhere. Full tensor-product Gauss achieves machine precision in low smooth dimensions ($d \le 4$, including the 2R robot) before exponential $n^d$ growth makes it unaffordable. Smolyak breaks the curse of dimensionality up to $d=20$ on smooth separable integrands (\texttt{smooth\_product}) and matches $10^5$-sample Monte Carlo on \texttt{robot\_2r\_soft} with $30\times$ fewer evaluations ($3\,329$ nodes), yet degrades when mixed derivatives are large (\texttt{genz\_peak} for $d \ge 5$) or when regularity fails (\texttt{unit\_ball\_indicator} at $d=5$), where alternating negative weights amplify error. Plain Monte Carlo converges slowly at $\mathcal{O}(N^{-1/2})$ in low dimensions, but remains dimension-independent and is the only reliable baseline under jump discontinuities or difficult high-dimensional integrands.
 \end{abstract}
 
 % ============================================================================
 % Section 1
 % ============================================================================
 \section{Motivation and Problem Statement}
-% DEFERRED per D-20261130-pj-d386: Pedro draft once full team CSVs are available
-\textit{Placeholder (Owner: Pedro, deferred per \texttt{D-20261130-pj-d386} until full team CSVs in \texttt{results/} are available; group edit via PR).}
+\label{sec:motivation}
+% Owner: Pedro (per D-20261211-pj-cd69)
+Evaluating multivariate integrals
+\[
+I^{(d)}(f) = \int_{[-1,1]^d} f(\mathbf{x})\,d\mathbf{x}
+\]
+is a core computational bottleneck across scientific computing, Bayesian statistics, financial engineering, and robotics. In one dimension, $n$-point Gauss--Legendre quadrature integrates polynomials up to degree $2n-1$ exactly and converges spectrally on smooth integrands. Extending this rule directly to $d$ dimensions via a full tensor product requires $N = n^d$ function evaluations, triggering the \emph{curse of dimensionality}: even modest per-axis resolution rapidly exceeds feasible computational budgets once $d > 4$.
+
+This project conducts a controlled empirical tournament comparing three complementary responses to this challenge under a single locked software contract (\texttt{docs/contracts.md}):
+\begin{itemize}
+    \item \textbf{Tensor-product Gauss--Legendre} (\texttt{tensor}, Section~\ref{sec:tensor}): the classical syllabus baseline illustrating both spectral accuracy in low $d$ and exponential cost growth with $d$.
+    \item \textbf{Plain Monte Carlo} (\texttt{monte\_carlo}, Section~3): the dimension-independent stochastic control converging at $\mathcal{O}(N^{-1/2})$ with multi-seed uncertainty bands.
+    \item \textbf{Smolyak sparse grids} (\texttt{smolyak} with nested Clenshaw--Curtis and \texttt{smolyak\_gauss} with non-nested Gauss--Legendre, Section~4): deterministic hierarchical combinations designed to mitigate $n^d$ growth on smooth integrands with bounded mixed derivatives.
+\end{itemize}
+
+All methods operate natively on $[-1,1]^d$ (with Monte Carlo sampling $X = 2U - 1$ and scaling by volume $2^d$) and log identical CSV schemas recording node/sample count $N$, integral estimate, absolute error, wall-clock seconds, and random seed. To separate dimension scaling from integrand regularity, we evaluate every method across three complementary test suites: (i) three closed-form smooth benchmarks (\texttt{constant\_one}, \texttt{smooth\_product}, and sharply peaked \texttt{genz\_peak}) up to $d=20$; (ii) a non-separable applied integral measuring smooth target reachability for a planar 2R robot arm (\texttt{robot\_2r\_soft}, $d=2$, Section~5) verified against a high-resolution numerical reference; and (iii) a discontinuous unit-ball indicator $f(\mathbf{x}) = \mathbf{1}_{\|\mathbf{x}\|_2 \le 1}$ ($d \in \{2,5\}$) that directly tests the smoothness hypothesis underlying deterministic quadrature.
 
 % ============================================================================
 % Section 2
 % ============================================================================
 \section{From 1D Gauss to Tensor Products and the Curse of Dimensionality}
-% Owner: Kai — fill via PR
-\textit{Placeholder (Owner: Kai — fill via PR).}
+\label{sec:tensor}
+% Owner: Kai
+
+One-dimensional Gauss--Legendre quadrature, as seen in class, evaluates a function at $n$ points, multiplies each value by a weight and sums the results. The points are the roots of the Legendre polynomial of degree $n$. An important property of this rule is that it is exact for polynomials of degree up to $2n-1$.
+
+Gauss--Legendre quadrature can be extended to higher dimensions by taking every combination of the one-dimensional points and multiplying their weights, but this increases the computational cost. In $d$ dimensions, $n^{d}$ points must be evaluated, a number that quickly blows up as the dimension increases. For example, with 10 points per axis, there are 100 points in 2 dimensions and $10^{10}$ (10 billion) in 10 dimensions. The precision in every direction depends on $n$, so $n$ cannot be lowered without losing precision, which is a problem because the total number of points $n^{d}$ grows exponentially with $d$.
+
+We tested the method on the function \texttt{genz\_peak} in 2 to 10 dimensions to illustrate this growth. As shown in Figure~\ref{fig:tensor_error}, reaching an error below $10^{-6}$ required about 300 points in 2 dimensions, about $10^{4}$ in 3 dimensions and about $2 \times 10^{5}$ in 4 dimensions; from 5 dimensions onwards, it could not be reached within our limit of $2 \times 10^{6}$ points. Once the number of dimensions exceeds 4, the method becomes unaffordable. This is why we also consider alternative methods: Monte Carlo (Section~3) and Smolyak sparse grids (Section~4).
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.6\textwidth]{tensor_error_vs_nodes.png}
+  \caption{Tensor Gauss--Legendre error on \texttt{genz\_peak} versus number of nodes, one curve per dimension.}
+  \label{fig:tensor_error}
+\end{figure}
 
 % ============================================================================
 % Section 3
@@ -110,7 +139,7 @@ for a smooth, spread-out integrand and prohibitive for a narrow peak.
 % Section 4
 % ============================================================================
 \section{Sparse Grids and Smolyak Quadrature}
-% Owner: Pedro — per D-20261130-pj-0f6a, D-20261130-pj-a6fe, D-20261130-pj-e4e3, D-20261130-pj-4305, D-20261201-pj-4218, D-20261130-pj-d386
+% Owner: Pedro (per D-20261130-pj-0f6a, D-20261130-pj-a6fe, D-20261130-pj-e4e3, D-20261130-pj-4305, D-20261201-pj-4218, D-20261211-pj-cd69)
 
 \subsection{From Full Tensor Products to the Total-Degree Simplex}
 Consider numerical integration over the canonical hypercube $[-1,1]^d$,
@@ -182,14 +211,15 @@ Smolyak quadrature achieves its dimension-resilient convergence rate when the in
 replacing the $\mathcal{O}(N^{-r/d})$ curse-of-dimensionality rate of full tensor grids with a logarithmic dimension penalty. When mixed derivatives fail to exist (for example, discontinuous indicator functions or sharp localized features), Smolyak loses this algebraic advantage and plain Monte Carlo's dimension-independent $\mathcal{O}(N^{-1/2})$ rate becomes competitive or superior.
 
 \subsection{Smolyak Empirical Node Growth and Convergence}
-% per D-20261201-pj-4218, D-20261130-pj-d386
+% per D-20261201-pj-4218, D-20261211-pj-cd69
 To quantify node growth, exactness, and wall-clock cost across dimensions, we benchmark both \texttt{smolyak} (\path{results/smolyak.csv}) and \texttt{smolyak\_gauss} (\path{results/smolyak_gauss.csv}) across $d \in \{2, 3, 4, 5, 6, 8, 10, 15, 20\}$ with a dimension-dependent \texttt{level} schedule ($k \in \{1,\dots,10\}$ for $d=2,4$; $k \in \{1,\dots,12\}$ for $d=3$; $k \in \{1,\dots,9\}$ for $d=5$; and $k \in \{1,\dots,6\}$ for $d \in \{6, 8, 10, 15, 20\}$) on the baseline integrands \texttt{constant\_one}, \texttt{smooth\_product}, and \texttt{genz\_peak} ($213$ runs per method).
 
 \begin{table}[htbp]
 \centering
 \caption{Unique non-zero-weight node counts $N$ (\texttt{n\_nodes\_or\_samples}), wall-clock runtime, and absolute error on \texttt{constant\_one} ($I = 2^d$) and \texttt{genz\_peak} ($a=5, u=0$) from \texttt{results/smolyak.csv} (\texttt{smolyak}, nested Clenshaw--Curtis) and \texttt{results/smolyak\_gauss.csv} (\texttt{smolyak\_gauss}, non-nested Gauss--Legendre) vs.\ full tensor product $k^d$.}
 \label{tab:smolyak_empirical}
-\small
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
 \begin{tabular}{@{}rrrrrrrrr@{}}
 \toprule
 $d$ & \texttt{level} $k$ & $k^d$ (Tensor) & $N_{\text{CC}}$ & $N_{\text{GL}}$ & $t_{\text{CC}}$ (s) & $|E_{\text{CC}}(1)|$ & $|E_{\text{CC}}(\text{Genz})|$ & $|E_{\text{GL}}(\text{Genz})|$ \\
@@ -227,26 +257,115 @@ Table~\ref{tab:smolyak_empirical} highlights three key empirical phenomena acros
     \item \emph{High-dimension breakdown and negative-weight conditioning ($d=15, 20$):} At $d=20, k=6$, the simplex already contains $53\,130$ blocks ($1\,018\,129$ unique nodes, $65.5\,\text{s}$), and alternating binomial coefficients $c(\mathbf{i}) = (-1)^M \binom{19}{M}$ amplify IEEE~754 \texttt{float64} rounding on \texttt{constant\_one} ($2^{20} = 1\,048\,576$) to an absolute error of $2.12\times 10^{-3}$ (relative error $\sim 2\times 10^{-9}$), empirically confirming both the $(\log N)^{(d-1)(r+1)}$ cost growth and the $\sum_j |w_j| \gg 2^d$ conditioning penalty in very high dimensions.
 \end{enumerate}
 
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.95\textwidth]{figures/smolyak_cc_vs_gauss.png}
+  \caption{Internal comparison of nested Clenshaw--Curtis (\texttt{smolyak}) versus non-nested Gauss--Legendre (\texttt{smolyak\_gauss}): (left) \texttt{genz\_peak} absolute error versus unique nodes across $d \in \{2,3,5,10\}$; (right) maximum absolute error on \texttt{constant\_one} across $d=2\dots 20$, showing negative-weight rounding amplification (\texttt{D-20261201-pj-8790}, \texttt{D-20261211-pj-0372}).}
+  \label{fig:smolyak_cc_vs_gauss}
+\end{figure}
+
 % ============================================================================
 % Section 5
 % ============================================================================
 \section{Application: Planar 2R Soft Reachability}
-% Owner: Mario — fill via PR
-\textit{Placeholder (Owner: Mario — fill via PR).}
+% Owner: Mario (fill via PR)
+\textit{Placeholder (Owner: Mario, fill via PR).}
 
 % ============================================================================
 % Section 6
 % ============================================================================
 \section{Numerical Results and Comparison Tables}
-% Owner: Anita — assemble from results/*.csv via PR
-\textit{Placeholder (Owner: Anita — assemble from \texttt{results/*.csv} via PR).}
+% Owner: Anita (assemble from results/*.csv via PR)
+Tables~\ref{tab:results_constant_one}--\ref{tab:results_smooth_product} report, for every
+test function and dimension $d$, the largest run of each method: the number of points
+(quadrature nodes or Monte Carlo samples) and the absolute error against the exact integral.
+They are generated automatically from \texttt{results/*.csv} by \texttt{scripts/make\_tables.py}.
+
+\input{tables}
+
+\subsection{Cross-Method Visual Comparison}
+\label{sec:visual_comparison}
+% Owner: Pedro (per D-20261201-pj-8790, D-20261211-pj-0372, D-20261211-pj-cd69)
+Figures~\ref{fig:convergence}--\ref{fig:discontinuous} summarize the full 1\,686-row benchmark generated by \path{notebooks/compare_methods.ipynb}, aggregating multi-seed Monte Carlo runs via their median and interquartile (\texttt{p25--p75}) bands. Following our \texttt{M1} metric convention (\texttt{D-20261211-pj-0372}), all convergence curves and summary tables report absolute error $|\hat{I} - I|$ for consistency across teammates' plots, while the break-even analysis (Figure~\ref{fig:break_even}) uses relative error $|\hat{I} - I| / |I| \le 10^{-2}$ because the exact integral of \texttt{genz\_peak} decays exponentially with dimension $d$.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.98\textwidth]{figures/convergence_error_vs_nodes.png}
+  \caption{Cross-method convergence ($|\text{error}|$ vs.\ nodes or samples) on \texttt{genz\_peak} for $d \in \{2,3,4,5,8,10\}$. Monte Carlo curves show median and \texttt{p25--p75} bands across 10 seeds.}
+  \label{fig:convergence}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.95\textwidth]{figures/wall_time_cost.png}
+  \caption{Wall-clock runtime comparison on \texttt{genz\_peak}: (left) seconds versus budget at $d=5$; (right) seconds versus dimension $d$ at each method's maximum tested budget.}
+  \label{fig:wall_time}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.98\textwidth]{figures/break_even_nodes_vs_d.png}
+  \caption{Break-even budget: minimum \texttt{n\_nodes\_or\_samples} achieving median relative error $\le 10^{-2}$ across core integrands (\texttt{D-20261201-pj-8790}). Dimensions where a method does not reach $10^{-2}$ within the tested budget are annotated explicitly.}
+  \label{fig:break_even}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.72\textwidth]{figures/robot_2r_comparison.png}
+  \caption{Dedicated comparison on Mario's applied 2R soft-reachability integral (\texttt{robot\_2r\_soft}, $d=2$, $I_{\text{ref}} \approx 0.0439$ verified via \texttt{tensor\_gauss} at $n=400$ with $|v_{400}-v_{200}| = 1.60\times 10^{-15}$, \texttt{D-20261211-pj-4afa}). At $k=10$ ($3\,329$ nodes), \texttt{smolyak} reaches $|\text{error}| = 5.28\times 10^{-4}$ versus $6.95\times 10^{-4}$ for $10^5$-sample Monte Carlo, while \texttt{smolyak\_gauss} yields negative estimates at four levels due to negative weights.}
+  \label{fig:robot_comparison}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.95\textwidth]{figures/discontinuous_unit_ball.png}
+  \caption{Dedicated discontinuous failure-case experiment on the unit-ball indicator $f(\mathbf{x}) = \mathbf{1}_{\|\mathbf{x}\|_2 \le 1}$ ($I(2) = \pi \approx 3.1416$, $I(5) = \frac{8}{15}\pi^2 \approx 5.2638$, \texttt{D-20261211-pj-4800}). Monte Carlo preserves $\mathcal{O}(N^{-1/2})$ ($4.7\times 10^{-3}$ in $d=2$, $3.8\times 10^{-2}$ in $d=5$), whereas deterministic rules stall and Smolyak diverges sharply in $d=5$ ($|\text{error}| = 21.9$ for \texttt{smolyak} and $3\,776$ for \texttt{smolyak\_gauss}).}
+  \label{fig:discontinuous}
+\end{figure}
 
 % ============================================================================
 % Section 7
 % ============================================================================
 \section{Conclusions and Method Recommendations}
-% DEFERRED per D-20261130-pj-d386: Pedro + group once full team CSVs exist
-\textit{Placeholder (Owner: Pedro + group, deferred per \texttt{D-20261130-pj-d386} until full team CSVs exist).}
+\label{sec:conclusions}
+% Owner: Pedro (per D-20261211-pj-cd69)
+Our experiments confirm that multidimensional quadrature has no universal winner: the right choice is governed jointly by \textbf{dimension $d$} and \textbf{integrand regularity} (smoothness, separability, and size of mixed derivatives). Table~\ref{tab:regime_matrix} summarizes our empirical recommendations across regimes.
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.2}
+\setlength{\tabcolsep}{5pt}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Integrand regularity} & \textbf{Low $d$ ($d \le 4$)} & \textbf{Moderate $d$ ($d = 5\dots 10$)} & \textbf{High $d$ ($d \ge 15$)} \\
+\midrule
+\textbf{Smooth, well-behaved mixed derivatives} (\texttt{smooth\_product}, \texttt{constant\_one})
+  & \textbf{Tensor Gauss} or \textbf{Smolyak (CC)}: both hit machine precision ($\sim 10^{-15}$).
+  & \textbf{Smolyak (CC)}: hits machine precision with orders-of-magnitude fewer nodes than $n^d$.
+  & \textbf{Smolyak (CC)} for moderate $k$ (watch $\sum |w_j|$ rounding at $d=20$); \textbf{Monte Carlo} when block counts explode. \\
+\addlinespace[4pt]
+\textbf{Smooth, localized peaks / large mixed derivatives} (\texttt{genz\_peak}, \texttt{robot\_2r\_soft})
+  & \textbf{Tensor Gauss}: reaches $10^{-14}$ on \texttt{genz\_peak} ($d \le 4$) and $4\times 10^{-9}$ on \texttt{robot\_2r\_soft} ($n=50$); \texttt{smolyak} CC beats MC ($30\times$ fewer pts on robot).
+  & \textbf{Monte Carlo} (baseline) or high-budget \textbf{Tensor} at $d=5$: Smolyak oscillates at low $k$ due to large mixed derivatives and negative weights.
+  & \textbf{Monte Carlo}: dimension-independent $\mathcal{O}(N^{-1/2})$ remains stable ($10^5$ samples) while grids become infeasible. \\
+\addlinespace[4pt]
+\textbf{Discontinuous / non-smooth} (\path{unit_ball_indicator})
+  & \textbf{Monte Carlo}: maintains $\mathcal{O}(N^{-1/2})$ ($4.7\times 10^{-3}$ at $N=10^5$) while deterministic grids stall ($\sim 5\times 10^{-2}$ to $10^{-1}$).
+  & \textbf{Monte Carlo}: only reliable method ($3.8\times 10^{-2}$ at $d=5$); Smolyak diverges severely ($21.9$ to $3\,776$) from jump and negative weights.
+  & \textbf{Monte Carlo}: variance-only requirement makes it the only viable baseline. \\
+\bottomrule
+\end{tabularx}
+\caption{Practical quadrature selection matrix by dimension $d$ and integrand regularity, grounded in our empirical benchmark suite (\texttt{D-20261211-pj-cd69}).}
+\label{tab:regime_matrix}
+\end{table}
+
+Three practical takeaways follow directly from Table~\ref{tab:regime_matrix} and Figures~\ref{fig:convergence}--\ref{fig:discontinuous}:
+\begin{enumerate}
+    \item \emph{Use full tensor-product Gauss whenever $d \le 4$ and $f$ is smooth:} it is simple, strictly positive-weighted, and reaches machine precision cheaply, including on our applied planar 2R robot integral.
+    \item \emph{Use nested Clenshaw--Curtis Smolyak (\texttt{smolyak}) in moderate-to-high dimensions only when $f$ has bounded mixed derivatives:} nesting is essential for node reuse and peak capture (outperforming non-nested \texttt{smolyak\_gauss} on both \texttt{genz\_peak} and \texttt{robot\_2r\_soft}), but alternating negative weights can produce negative integral estimates or divergence when peaks are narrow or discontinuities are present.
+    \item \emph{Default to Monte Carlo whenever regularity fails or $d$ is large and non-separable:} although slow in low smooth dimensions, its dimension-independent $\mathcal{O}(N^{-1/2})$ convergence makes it the most robust control method across high-dimensional and discontinuous problems.
+\end{enumerate}
 
 % ============================================================================
 % Section 8
