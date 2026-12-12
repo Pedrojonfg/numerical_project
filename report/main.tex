@@ -6,6 +6,8 @@
 \usepackage{booktabs}
 \usepackage[margin=2.5cm]{geometry}
 \usepackage{hyperref}
+\usepackage{graphicx}
+\usepackage{float}
 
 \title{Multidimensional Quadrature: Tensor Gauss, Monte Carlo, and Smolyak Sparse Grids with Application to 2R Soft Reachability}
 \author{Kai \and Pedro \and Mario \and Bhuvi \and Anita}
@@ -38,8 +40,71 @@
 % Section 3
 % ============================================================================
 \section{Monte Carlo Baseline}
-% Owner: Mario — fill via PR
-\textit{Placeholder (Owner: Mario — fill via PR).}
+
+Monte Carlo (MC) is the baseline of our comparison. It does not use a grid: it
+averages the integrand at random points. On $[-1,1]^d$ we draw
+$U_1,\dots,U_n \sim \mathrm{Unif}[0,1]^d$, set $X_i = 2U_i - 1$, and estimate
+\begin{equation}
+  \hat I_n = 2^d \cdot \frac{1}{n} \sum_{i=1}^{n} f(X_i),
+\end{equation}
+where $2^d$ is the volume of the cube. The estimator is unbiased, and its
+standard deviation is
+\begin{equation}
+  \mathrm{sd}(\hat I_n) = \frac{2^d \,\sigma_f}{\sqrt{n}},
+  \qquad \sigma_f^2 = \mathrm{Var}\big(f(X)\big).
+\end{equation}
+Hence the error decays like $n^{-1/2}$ \emph{whatever the dimension $d$}.
+This is the sense in which MC is ``kind to dimension'': the rate does not
+degrade with $d$, unlike the product rule, whose cost grows as $n^d$. The
+dimension only enters through the constant $2^d\sigma_f$.
+
+\paragraph{Experiments.}
+We ran MC on the shared test problems \texttt{smooth\_product} and
+\texttt{genz\_peak} (\texttt{constant\_one} is integrated exactly and carries
+no information), for $d \in \{1,2,5,10,20\}$, $n \in \{10^2,10^3,10^4,10^5\}$
+and 10 seeds per setting. Figure~\ref{fig:mc-n} shows the absolute error against
+$n$ at $d=5$, with the mean over seeds and the min--max band that makes the
+run-to-run variability visible.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{../results/mc_error_vs_n.png}
+  \caption{Monte Carlo absolute error against the number of samples $n$
+  at $d=5$ (mean over 10 seeds, shaded min--max band).}
+  \label{fig:mc-n}
+\end{figure}
+
+For \texttt{smooth\_product} the fitted log--log slope is $-0.54$, consistent
+with the theoretical $-1/2$.
+
+\paragraph{Behaviour with the dimension.}
+Figure~\ref{fig:mc-d} shows the relative error at fixed $n=10^4$ as $d$ grows.
+The two test problems behave very differently, which is the point of the
+comparison.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.6\textwidth]{../results/mc_error_vs_d.png}
+  \caption{Monte Carlo relative error against the dimension $d$ at
+  $n=10^4$ (mean over 10 seeds, shaded min--max band).}
+  \label{fig:mc-d}
+\end{figure}
+
+\begin{itemize}
+  \item \texttt{smooth\_product}: the relative error grows slowly, from
+  $3.4\times10^{-3}$ at $d=1$ to $8.0\times10^{-2}$ at $d=20$. Here
+  $\sigma_f$ grows only like $(4/3)^{d/2}$ relative to the integral, so MC
+  remains usable in high dimension.
+  \item \texttt{genz\_peak}: the relative error grows from $1.7\times10^{-2}$
+  at $d=1$ to $0.12$ at $d=5$ and $4.6$ at $d=10$, and reaches $\approx 1$ at
+  $d=20$. The integral at $d=20$ is about $10^{-9}$, and almost no random
+  point falls near the peak, so MC returns practically $0$. The relative
+  standard deviation of the estimator grows like $2^d/\sqrt{n}$, so one needs
+  $n \gtrsim 4^d$ samples to reach a relative error of order one.
+\end{itemize}
+
+The rate $n^{-1/2}$ is dimension-free, but the constant is not: it is small
+for a smooth, spread-out integrand and prohibitive for a narrow peak.
 
 % ============================================================================
 % Section 4
