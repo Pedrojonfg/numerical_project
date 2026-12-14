@@ -6,4 +6,6 @@
 
 **If pushed.** "Dimension-free rate" does *not* mean dimension-free cost: σ (and the 2^d volume scaling) can grow with d, and the rate is slow — 100× more samples for 10× more accuracy. It wins when grids are unaffordable, not because it is accurate.
 
+**Our measured numbers.** On `smooth_product` with 100,000 samples the *relative* error is roughly 1% at d=5 and d=10 — no blow-up with d. On `genz_peak` at d=10 Monte Carlo is still about 100% off in relative terms, because the true integral is tiny (the peak occupies almost none of the cube): the rate is dimension-free, the constant is not.
+
 **Don't say:** "MC doesn't suffer from dimension at all."
