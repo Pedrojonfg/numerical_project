@@ -9,6 +9,8 @@
 \usepackage[margin=2.5cm]{geometry}
 \usepackage{graphicx}
 \usepackage{hyperref}
+\usepackage{float}
+\usepackage{placeins}
 
 \title{Multidimensional Quadrature: Tensor Gauss, Monte Carlo, and Smolyak Sparse Grids with Application to 2R Soft Reachability}
 \author{Kai \and Pedro \and Mario \and Bhuvi \and Anita}
@@ -69,7 +71,71 @@ We tested the method on the function \texttt{genz\_peak} in 2 to 10 dimensions t
 % ============================================================================
 \section{Monte Carlo Baseline}
 % Owner: Mario (fill via PR)
-\textit{Placeholder (Owner: Mario, fill via PR).}
+
+Monte Carlo (MC) is the baseline of our comparison. It does not use a grid: it
+averages the integrand at random points. On $[-1,1]^d$ we draw
+$U_1,\dots,U_n \sim \mathrm{Unif}[0,1]^d$, set $X_i = 2U_i - 1$, and estimate
+\begin{equation}
+  \hat I_n = 2^d \cdot \frac{1}{n} \sum_{i=1}^{n} f(X_i),
+\end{equation}
+where $2^d$ is the volume of the cube. The estimator is unbiased, and its
+standard deviation is
+\begin{equation}
+  \mathrm{sd}(\hat I_n) = \frac{2^d \,\sigma_f}{\sqrt{n}},
+  \qquad \sigma_f^2 = \mathrm{Var}\big(f(X)\big).
+\end{equation}
+Hence the error decays like $n^{-1/2}$ \emph{whatever the dimension $d$}.
+This is the sense in which MC is ``kind to dimension'': the rate does not
+degrade with $d$, unlike the product rule, whose cost grows as $n^d$. The
+dimension only enters through the constant $2^d\sigma_f$.
+
+\paragraph{Experiments.}
+We ran MC on the shared test problems \texttt{smooth\_product} and
+\texttt{genz\_peak} (\texttt{constant\_one} is integrated exactly and carries
+no information), for $d \in \{1,2,5,10,20\}$, $n \in \{10^2,10^3,10^4,10^5\}$
+and 10 seeds per setting. Figure~\ref{fig:mc-n} shows the absolute error against
+$n$ at $d=5$, with the mean over seeds and the min--max band that makes the
+run-to-run variability visible.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{../results/mc_error_vs_n.png}
+  \caption{Monte Carlo absolute error against the number of samples $n$
+  at $d=5$ (mean over 10 seeds, shaded min--max band).}
+  \label{fig:mc-n}
+\end{figure}
+
+For \texttt{smooth\_product} the fitted log--log slope is $-0.54$, consistent
+with the theoretical $-1/2$.
+
+\paragraph{Behaviour with the dimension.}
+Figure~\ref{fig:mc-d} shows the relative error at fixed $n=10^4$ as $d$ grows.
+The two test problems behave very differently, which is the point of the
+comparison.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.6\textwidth]{../results/mc_error_vs_d.png}
+  \caption{Monte Carlo relative error against the dimension $d$ at
+  $n=10^4$ (mean over 10 seeds, shaded min--max band).}
+  \label{fig:mc-d}
+\end{figure}
+
+\begin{itemize}
+  \item \texttt{smooth\_product}: the relative error grows slowly, from
+  $3.4\times10^{-3}$ at $d=1$ to $8.0\times10^{-2}$ at $d=20$. Here
+  $\sigma_f$ grows only like $(4/3)^{d/2}$ relative to the integral, so MC
+  remains usable in high dimension.
+  \item \texttt{genz\_peak}: the relative error grows from $1.7\times10^{-2}$
+  at $d=1$ to $0.12$ at $d=5$ and $4.6$ at $d=10$, and reaches $\approx 1$ at
+  $d=20$. The integral at $d=20$ is about $10^{-9}$, and almost no random
+  point falls near the peak, so MC returns practically $0$. The relative
+  standard deviation of the estimator grows like $2^d/\sqrt{n}$, so one needs
+  $n \gtrsim 4^d$ samples to reach a relative error of order one.
+\end{itemize}
+
+The rate $n^{-1/2}$ is dimension-free, but the constant is not: it is small
+for a smooth, spread-out integrand and prohibitive for a narrow peak.
 
 % ============================================================================
 % Section 4
@@ -203,9 +269,84 @@ Table~\ref{tab:smolyak_empirical} highlights three key empirical phenomena acros
 % ============================================================================
 % Section 5
 % ============================================================================
+\FloatBarrier
 \section{Application: Planar 2R Soft Reachability}
 % Owner: Mario (fill via PR)
-\textit{Placeholder (Owner: Mario, fill via PR).}
+
+\subsection*{Why this problem}
+Integrals over joint space appear in robotics whenever one asks how much of the
+configuration space of a manipulator places the end effector near a goal. We
+use a planar arm with two revolute joints (2R) as a small but realistic
+testbed. A hard answer (``reachable'' / ``not reachable'') would give a
+discontinuous integrand, for which every method loses its smoothness-based
+convergence rate. We therefore integrate a \emph{smooth} measure of closeness
+to the target, so that the comparison isolates how each method copes with a
+smooth but sharply localized integrand.
+
+\subsection*{Model}
+Let $x=(x_1,x_2)\in[-1,1]^2$ be the integration variable. As required by the
+common interface, the map to physical joint angles is done inside the
+integrand:
+\begin{equation}
+  \theta_i = \theta_i^{\min} + \tfrac{1}{2}(x_i+1)\big(\theta_i^{\max}-\theta_i^{\min}\big),
+  \qquad i=1,2,
+\end{equation}
+with $\theta_i\in[-\pi,\pi]$. The hand position follows from forward
+kinematics with link lengths $\ell_1=\ell_2=1$:
+\begin{equation}
+  p(\theta) = \big(\ell_1\cos\theta_1+\ell_2\cos(\theta_1+\theta_2),\;
+                   \ell_1\sin\theta_1+\ell_2\sin(\theta_1+\theta_2)\big).
+\end{equation}
+For a target $p_\star=(1,\,0.5)$ the integrand is the Gaussian score
+\begin{equation}
+  f(x) = \exp\!\left(-\frac{\|p(\theta(x))-p_\star\|^2}{\sigma^2}\right),
+  \qquad \sigma = 0.25,
+\end{equation}
+which equals $1$ when the hand is on the target and decays smoothly to $0$.
+The quantity $I=\int_{[-1,1]^2} f\,dx$ is the (soft) measure of joint
+configurations that bring the hand close to $p_\star$. It has no closed form.
+As a reference we use the tensor Gauss--Legendre rule with $400$ nodes per
+axis, which gives $I_{\mathrm{ref}} = 0.04386380664093$; the $200$-node rule
+agrees to about $10^{-15}$, so the reference can be treated as exact. Since
+the box has area $4$, the mean score is only $I_{\mathrm{ref}}/4\approx 0.011$:
+the useful region is a small part of the box.
+
+\subsection*{Structure of the integrand}
+The left panel of Figure~\ref{fig:robot-mc} shows $f$ over the joint box. It
+has two narrow bright regions, the ``elbow-up'' and ``elbow-down'' postures
+that reach the same hand position, located near $(x_1,x_2)\approx(-0.16,\,0.62)$
+and $(0.46,\,-0.62)$. Elsewhere $f$ is essentially zero.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{../results/robot_figure.png}
+  \caption{Left: soft reachability score over the joint box (two postures reach
+  the target). Right: Monte Carlo absolute error against $n$ on
+  \texttt{robot\_2r\_soft} (mean over 30 seeds, shaded min--max band, dashed line
+  of slope $-1/2$).}
+  \label{fig:robot-mc}
+\end{figure}
+
+\subsection*{Monte Carlo on the robot}
+We ran plain Monte Carlo with $n\in\{10^2,10^3,10^4,10^5\}$ and 30 seeds per
+size, measuring the error against $I_{\mathrm{ref}}$. The mean relative error
+falls from $0.53$ at $n=10^2$ to $0.17$, $0.078$ and $0.016$ at $n=10^3$, $10^4$
+and $10^5$. The fitted log--log slope of the mean absolute error is $-0.49$,
+in agreement with the theoretical rate $n^{-1/2}$
+(Figure~\ref{fig:robot-mc}, right). Because the integrand is concentrated on a
+small part of the box, the constant is large: reaching a relative error of
+about $1\%$ already requires of the order of $10^5$ samples.
+
+\subsection*{Limitation and role in the comparison}
+This problem has only $d=2$ variables, where the curse of dimensionality is
+not yet a problem. A smooth integrand in two dimensions is the regime in which
+deterministic rules are strongest, and Monte Carlo is therefore the slowest
+method here; Section~\ref{sec:visual_comparison} compares all methods on this
+same integrand. The robot is a realistic, smooth and localized test function,
+not an example where Monte Carlo is the right choice. Extending the arm to
+more joints would raise the dimension, but this is outside the scope of the
+project.
+
 
 % ============================================================================
 % Section 6
