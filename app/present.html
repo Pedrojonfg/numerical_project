@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Integrating in many dimensions: presentation</title>
+<link rel="stylesheet" href="present.css">
+</head>
+<body>
+<!--
+  Presentation mode. Static slides live on a 1600 x 900 stage that is scaled to fit the
+  window; the three demo slides load the real app (index.html) full-screen in an iframe.
+  Keys: Right / Space / PageDown = next, Left / PageUp = back, Home / End. Click = next.
+  The URL hash (#1, #2, ...) is the slide number.
+-->
+<div id="stage" aria-live="polite">
+
+<!-- ============ THE QUESTION ============ -->
+<section class="slide" data-render="question">
+  <p class="kicker">The question</p>
+  <h1 class="big">How many evaluations of <i>f</i> does it take to integrate over [−1, 1]<sup>d</sup>?</h1>
+  <div class="formula">∫<sub>[−1,1]<sup>d</sup></sub> <i>f</i>(<b>x</b>) d<b>x</b></div>
+  <div id="q-strip" class="fig"></div>
+  <p class="caption">In one dimension, <b>n</b> Gauss–Legendre points (dot size = weight) are exact for every polynomial up to degree <b style="white-space:nowrap">2n − 1</b>.</p>
+</section>
+
+<!-- ============ THE CURSE ============ -->
+<section class="slide" data-render="gridGrowth">
+  <p class="kicker">The curse of dimensionality</p>
+  <h1>Take every combination: <b>n</b> points per axis means <b>n<sup>d</sup></b> nodes</h1>
+  <div id="g-grow" class="fig"></div>
+</section>
+
+<section class="slide" data-render="curseChart">
+  <p class="kicker">The curse of dimensionality</p>
+  <h1>10 points per axis: <b>100</b> nodes in 2-D, <b>10 billion</b> in 10-D</h1>
+  <div id="c-chart" class="chart"></div>
+</section>
+
+<section class="slide" data-render="tensorPeak">
+  <p class="kicker">The curse of dimensionality</p>
+  <h1 id="tp-title">Tensor Gauss on a sharp peak: the price of accuracy explodes with d</h1>
+  <div id="tp-chart" class="chart"></div>
+</section>
+
+<!-- ============ THE THREE METHODS ============ -->
+<section class="slide" data-render="pointSets">
+  <p class="kicker">The three methods</p>
+  <h1>Same budget, three ways to place the points</h1>
+  <div class="three">
+    <div><div id="ps-tensor" class="fig"></div><h2 class="c-tensor">Tensor Gauss–Legendre</h2><p>A full grid. Exact on smooth <i>f</i>, costs n<sup>d</sup>.</p></div>
+    <div><div id="ps-mc" class="fig"></div><h2 class="c-mc">Monte Carlo</h2><p>Random points. Slow, but the same rate in every dimension.</p></div>
+    <div><div id="ps-smol" class="fig"></div><h2 class="c-smol">Smolyak sparse grid</h2><p>A thin combination of small grids (Clenshaw–Curtis).</p></div>
+  </div>
+</section>
+
+<section class="slide" data-render="mcRate">
+  <p class="kicker">Monte Carlo</p>
+  <h1>Error falls like <b>1/√N</b> in every dimension</h1>
+  <div id="mc-chart" class="chart"></div>
+  <p class="caption" id="mc-cap"></p>
+</section>
+
+<section class="slide" data-render="smolNodes">
+  <p class="kicker">Smolyak sparse grid</p>
+  <h1 id="sn-title">A fraction of the nodes of the full grid</h1>
+  <div id="sn-bars" class="fig bars"></div>
+  <p class="caption" id="sn-cap"></p>
+</section>
+
+<!-- ============ RESULTS ============ -->
+<section class="slide" data-render="resSmooth">
+  <p class="kicker">Results · smooth function</p>
+  <h1 id="rs-title">Smooth: the grids are exact, Monte Carlo is not</h1>
+  <div id="rs-chart" class="chart"></div>
+  <p class="caption" id="rs-cap"></p>
+</section>
+
+<section class="slide" data-render="resPeak">
+  <p class="kicker">Results · sharp peak</p>
+  <h1 id="rp-title">Sharp peak in 5-D: only a big tensor grid reaches 1%</h1>
+  <div id="rp-chart" class="chart"></div>
+</section>
+
+<!-- ============ ROBOT ARM ============ -->
+<section class="slide" data-render="robotPicture">
+  <p class="kicker">Application · 2R robot arm</p>
+  <h1>How much of the joint box puts the hand near the target?</h1>
+  <div class="two">
+    <div><canvas id="rb-arm" width="640" height="640"></canvas><p class="caption">Two links of length 1. Two postures reach the target (1, 0.5).</p></div>
+    <div><canvas id="rb-heat" width="640" height="640"></canvas><p class="caption">Score exp(−|hand − target|² / 0.25²) over all joint angles (dark = close): two narrow spots.</p></div>
+  </div>
+</section>
+
+<section class="slide" data-render="robotChart">
+  <p class="kicker">Application · 2R robot arm</p>
+  <h1 id="rc-title">Robot arm: tensor Gauss wins, Smolyak (CC) beats Monte Carlo</h1>
+  <div id="rc-chart" class="chart"></div>
+  <p class="caption" id="rc-cap"></p>
+</section>
+
+<!-- ============ WHEN IT BREAKS ============ -->
+<section class="slide" data-render="jumpPicture">
+  <p class="kicker">When it breaks</p>
+  <h1>A jump: <i>f</i> = 1 inside the unit ball, 0 outside</h1>
+  <div id="j-pic" class="fig"></div>
+  <p class="caption">Gauss and Smolyak assume a smooth <i>f</i>. At the edge there is no derivative at all.</p>
+</section>
+
+<section class="slide" data-render="jumpBars">
+  <p class="kicker">When it breaks</p>
+  <h1 id="jb-title">Unit ball in 5-D: Monte Carlo is the only reliable method</h1>
+  <div id="jb-bars" class="fig bars"></div>
+  <p class="caption" id="jb-cap"></p>
+</section>
+
+<!-- ============ RECOMMENDATION ============ -->
+<section class="slide" data-render="none">
+  <p class="kicker">Recommendation</p>
+  <h1>No single winner: dimension and smoothness decide</h1>
+  <div class="matrix">
+    <div class="mh"></div><div class="mh">d ≤ 4</div><div class="mh">d = 5 … 10</div><div class="mh">d ≥ 15</div>
+    <div class="mr">Smooth</div>
+    <div class="cell tensor">Tensor Gauss<small>or Smolyak (CC): machine precision</small></div>
+    <div class="cell smol">Smolyak (CC)<small>far fewer nodes than n<sup>d</sup></small></div>
+    <div class="cell smol">Smolyak (CC)<small>Monte Carlo when blocks explode</small></div>
+    <div class="mr">Sharp peak</div>
+    <div class="cell tensor">Tensor Gauss<small>10<sup>−14</sup> on the peak, 4×10<sup>−9</sup> on the robot</small></div>
+    <div class="cell mc">Monte Carlo<small>or a very large tensor grid at d = 5</small></div>
+    <div class="cell mc">Monte Carlo<small>stable while grids are infeasible</small></div>
+    <div class="mr">Jump</div>
+    <div class="cell mc">Monte Carlo<small>keeps N<sup>−1/2</sup>; grids stall</small></div>
+    <div class="cell mc">Monte Carlo<small>Smolyak diverges</small></div>
+    <div class="cell mc">Monte Carlo<small>the only viable baseline</small></div>
+  </div>
+  <p class="caption">A rule of thumb from our experiments, not a theorem.</p>
+</section>
+
+<!-- ============ LIVE DEMOS ============ -->
+<section class="slide" data-render="none">
+  <p class="kicker">Live demos</p>
+  <h1 class="big">Now try it yourself</h1>
+  <ol class="demolist">
+    <li><span class="c-tensor">●</span> Try it live: Monte Carlo against tensor Gauss, in this browser</li>
+    <li><span class="c-smol">●</span> Robot arm: move the joints, estimate the integral</li>
+    <li><span class="c-mc">●</span> When it breaks: throw darts at the unit ball</li>
+  </ol>
+</section>
+
+<section class="slide demo" data-src="index.html#live" data-label="Try it live"></section>
+<section class="slide demo" data-src="index.html#robot" data-label="Robot arm"></section>
+<section class="slide demo" data-src="index.html#breaks" data-label="When it breaks"></section>
+
+</div>
+
+<div id="demobar" class="demobar" hidden>
+  <span id="demolabel"></span>
+  <span class="hint">Live demo · move the mouse here, then ← → to change slide</span>
+  <button type="button" id="prev" aria-label="Previous slide">‹</button>
+  <button type="button" id="next" aria-label="Next slide">›</button>
+</div>
+<div id="counter" class="counter"></div>
+<div id="tooltip" class="tooltip" role="status"></div>
+
+<script src="data.js"></script>
+<script src="core.js"></script>
+<script src="charts.js"></script>
+<script src="present.js"></script>
+</body>
+</html>

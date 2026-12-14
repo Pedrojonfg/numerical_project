@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Integrating in many dimensions: tensor Gauss vs Monte Carlo vs Smolyak</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="title">
+    <h1>Integrating over [−1, 1]<sup>d</sup></h1>
+    <p class="subtitle">Tensor Gauss–Legendre · Monte Carlo · Smolyak sparse grids · a 2R robot arm</p>
+  </div>
+  <nav id="tabs" aria-label="Sections">
+    <a href="#curse" data-tab="curse"><span class="k">1</span> The curse</a>
+    <a href="#tournament" data-tab="tournament"><span class="k">2</span> Tournament</a>
+    <a href="#live" data-tab="live"><span class="k">3</span> Try it live</a>
+    <a href="#robot" data-tab="robot"><span class="k">4</span> Robot arm</a>
+    <a href="#breaks" data-tab="breaks"><span class="k">5</span> When it breaks</a>
+    <a href="#which" data-tab="which"><span class="k">6</span> Which method?</a>
+  </nav>
+</header>
+
+<main>
+<!-- ============ 1. THE CURSE ============ -->
+<section id="tab-curse" class="tab">
+  <h2>1 · The curse of dimensionality</h2>
+  <p class="lead">A tensor rule puts <b>n</b> points on each axis. In <b>d</b> dimensions that is <b>n<sup>d</sup></b> nodes.</p>
+  <div class="row">
+    <div class="controls">
+      <label class="slider">Points per axis <b>n</b> = <output id="c-n-out">5</output>
+        <input type="range" id="c-n" min="2" max="20" value="5"></label>
+      <label class="slider">Dimension <b>d</b> = <output id="c-d-out">10</output>
+        <input type="range" id="c-d" min="1" max="20" value="10"></label>
+      <div class="bigstat" id="c-stat"></div>
+      <p id="c-time" class="note"></p>
+    </div>
+    <div class="chartbox">
+      <div id="c-chart" class="chart"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 2. TOURNAMENT ============ -->
+<section id="tab-tournament" class="tab">
+  <h2>2 · Tournament: error vs budget (recorded runs)</h2>
+  <div class="toolbar">
+    <div class="group"><span class="glabel">Integrand</span><div id="t-int" class="seg"></div></div>
+    <div class="group"><span class="glabel">Dimension d</span><div id="t-d" class="seg"></div></div>
+    <div class="group"><span class="glabel">Error</span><div id="t-err" class="seg"></div></div>
+  </div>
+  <div class="row">
+    <div class="chartbox wide"><div id="t-chart" class="chart"></div>
+      <p class="note" id="t-note"></p></div>
+    <div class="side">
+      <h3>Budget for 1% relative error</h3>
+      <table class="budget" id="t-table"></table>
+      <p class="note">First recorded budget whose error (median for Monte Carlo) is at most 1% of the exact value.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 3. LIVE ============ -->
+<section id="tab-live" class="tab">
+  <h2>3 · Try it live (computed in this browser)</h2>
+  <div class="row">
+    <div class="controls">
+      <div class="group"><span class="glabel">Function</span><div id="l-f" class="seg"></div></div>
+      <label class="slider" id="l-a-wrap">Peak sharpness <b>a</b> = <output id="l-a-out">5</output>
+        <input type="range" id="l-a" min="1" max="10" value="5"></label>
+      <label class="slider">Dimension <b>d</b> = <output id="l-d-out">5</output>
+        <input type="range" id="l-d" min="1" max="20" value="5"></label>
+      <div class="group"><span class="glabel">Method</span><div id="l-m" class="seg"></div></div>
+      <label class="slider" id="l-n-wrap">Monte Carlo samples <b>N</b> = <output id="l-n-out"></output>
+        <input type="range" id="l-n" min="0" max="40" value="40"></label>
+      <div class="buttons">
+        <button id="l-run" class="primary">Run</button>
+        <button id="l-stop">Stop</button>
+        <button id="l-seed">New random seed</button>
+      </div>
+      <p class="note" id="l-seedinfo"></p>
+    </div>
+    <div class="chartbox wide">
+      <div class="results" id="l-results"></div>
+      <div id="l-chart" class="chart"></div>
+      <p class="status" id="l-status"></p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 4. ROBOT ============ -->
+<section id="tab-robot" class="tab">
+  <h2>4 · Robot arm: how often does the hand reach the target?</h2>
+  <p class="lead">Two links of length 1. Joint angles θ<sub>i</sub> = π·x<sub>i</sub> with x ∈ [−1, 1]<sup>2</sup>.
+    Score f = exp(−|hand − (1, 0.5)|² / 0.25²). We integrate f over the whole joint box.
+    <span class="pill">Only d = 2: a realism check, not the curse.</span></p>
+  <div class="row robot">
+    <div class="panel">
+      <canvas id="r-arm" width="420" height="420" aria-label="Robot arm drawing"></canvas>
+      <label class="slider">Shoulder θ<sub>1</sub> = <output id="r-t1-out"></output>
+        <input type="range" id="r-t1" min="-180" max="180" value="-15"></label>
+      <label class="slider">Elbow θ<sub>2</sub> = <output id="r-t2-out"></output>
+        <input type="range" id="r-t2" min="-180" max="180" value="95"></label>
+      <div id="r-readout" class="readout"></div>
+    </div>
+    <div class="panel">
+      <canvas id="r-heat" width="460" height="460" aria-label="Heat map of the score over the joint box"></canvas>
+      <p class="note">Score over all joint angles (darker = closer to the target). Click to move the arm.</p>
+      <div id="r-colorbar"></div>
+    </div>
+    <div class="panel side">
+      <h3>Estimate the integral</h3>
+      <label class="slider">Monte Carlo samples N = <output id="r-n-out"></output>
+        <input type="range" id="r-n" min="0" max="16" value="8"></label>
+      <div class="buttons"><button id="r-mc" class="primary">Monte Carlo estimate</button></div>
+      <div id="r-mc-out" class="readout small"></div>
+      <label class="slider">Tensor Gauss points per axis = <output id="r-g-out"></output>
+        <input type="range" id="r-g" min="2" max="60" value="10"></label>
+      <div id="r-g-out2" class="readout small"></div>
+      <h3>Recorded results</h3>
+      <table class="budget" id="r-table"></table>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 5. BREAKS ============ -->
+<section id="tab-breaks" class="tab">
+  <h2>5 · When it breaks: a jump (the unit-ball indicator)</h2>
+  <div class="row">
+    <div class="panel">
+      <canvas id="b-darts" width="420" height="420" aria-label="Dart throwing at the unit disc"></canvas>
+      <div class="buttons">
+        <button id="b-go" class="primary">Throw darts</button>
+        <button id="b-reset">Reset</button>
+      </div>
+      <div id="b-pi" class="readout"></div>
+    </div>
+    <div class="panel grow">
+      <label class="slider">Dimension d = <output id="b-d-out">2</output>
+        <input type="range" id="b-d" min="2" max="20" value="2"></label>
+      <div id="b-share"></div>
+      <div class="group"><span class="glabel">Recorded errors at</span><div id="b-dsel" class="seg"></div></div>
+      <div id="b-chart" class="chart"></div>
+      <p class="note" id="b-note"></p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 6. WHICH ============ -->
+<section id="tab-which" class="tab">
+  <h2>6 · Which method should I use?</h2>
+  <div class="toolbar">
+    <div class="group"><span class="glabel">Dimension</span><div id="w-d" class="seg"></div></div>
+    <div class="group"><span class="glabel">Function</span><div id="w-f" class="seg"></div></div>
+  </div>
+  <div id="w-card" class="card"></div>
+  <p class="note">A rule of thumb from our experiments, not a theorem.</p>
+</section>
+</main>
+
+<div id="tooltip" class="tooltip" role="status"></div>
+
+<script src="data.js"></script>
+<script src="core.js"></script>
+<script src="charts.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
