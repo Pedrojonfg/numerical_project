@@ -3,6 +3,7 @@
 #   bash notebooks/demo_regenerate_results.sh
 set -euo pipefail
 cd "$(dirname "$0")/.."
+rm -f results/monte_carlo.csv results/robot_monte_carlo.csv
 python -m quad_project.rules.tensor_experiments   # results/tensor_gauss.csv (+ figures)   ~10 s
 python scripts/run_mc.py                          # results/monte_carlo.csv
 python scripts/run_robot_mc.py                    # results/robot_monte_carlo.csv
