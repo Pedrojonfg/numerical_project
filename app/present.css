@@ -1,0 +1,122 @@
+/* present.css - presentation mode. Same colours as style.css. */
+:root {
+  --bg: #F6F3EC;
+  --panel: #FFFDF8;
+  --ink: #14213D;
+  --muted: #4A5468;
+  --grid: #DDD7CA;
+  --blue: #1F5FA8;     /* tensor Gauss */
+  --orange: #B4540A;   /* Smolyak (Clenshaw-Curtis) */
+  --green: #2F7D57;    /* Monte Carlo */
+  --brown: #6B3E26;    /* Smolyak (Gauss) */
+  --red: #A3262A;
+  --bar: 48px;         /* height of the bar under a demo slide */
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); }
+body {
+  color: var(--ink);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  line-height: 1.3;
+}
+
+/* ---------- the 1600 x 900 stage, scaled to fit by present.js ---------- */
+#stage {
+  position: absolute; left: 0; top: 0; width: 1600px; height: 900px;
+  transform-origin: 0 0;
+}
+.slide {
+  position: absolute; inset: 0; padding: 56px 90px 60px;
+  display: none; flex-direction: column; align-items: center; text-align: center;
+  cursor: pointer; user-select: none;
+}
+.slide.on { display: flex; }
+
+.kicker {
+  margin: 0 0 10px; font-size: 22px; font-weight: 700; letter-spacing: 0.12em;
+  text-transform: uppercase; color: var(--muted);
+}
+h1 { font-size: 46px; margin: 0 0 18px; line-height: 1.15; max-width: 1400px; }
+h1.big { font-size: 64px; margin-top: 40px; }
+h1 b { color: var(--blue); }
+h2 { font-size: 30px; margin: 10px 0 4px; }
+.three p, .two p { font-size: 24px; margin: 0; color: var(--muted); }
+.caption { font-size: 26px; color: var(--muted); margin: 10px 0 0; max-width: 1300px; }
+.caption b { color: var(--ink); }
+.formula { font-size: 84px; font-family: "Cambria Math", "STIX Two Math", Georgia, serif; margin: 10px 0 20px; }
+.formula sub { font-size: 34px; }
+.formula sub sup { font-size: 24px; }
+
+.fig { width: 100%; }
+.fig svg { display: block; width: 100%; height: auto; }
+.chart { position: relative; width: 1100px; max-width: 100%; }
+.chart svg { width: 100%; height: auto; display: block; }
+.legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 26px; margin: 4px 0 0; font-size: 22px; }
+.legend span.item { display: inline-flex; align-items: center; gap: 8px; }
+.chart .legend svg { width: 44px; height: 22px; flex: none; display: inline-block; }
+
+.three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 50px; width: 100%; margin-top: 10px; }
+.three .fig { width: 440px; margin: 0 auto; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 60px; width: 100%; }
+.two canvas { width: 560px; height: 560px; display: block; margin: 0 auto; background: var(--panel); border-radius: 14px; }
+.c-tensor { color: var(--blue); }
+.c-mc { color: var(--green); }
+.c-smol { color: var(--orange); }
+
+.bars { width: 1300px; margin-top: 10px; }
+/* chart slides with a caption under the chart */
+.slide .chart:has(+ .caption) { width: 1000px; }
+
+/* recommendation matrix */
+.matrix {
+  display: grid; grid-template-columns: 210px repeat(3, 1fr); gap: 10px;
+  width: 1360px; margin-top: 10px; text-align: left;
+}
+.matrix .mh { font-size: 26px; font-weight: 700; color: var(--muted); text-align: center; padding: 4px; }
+.matrix .mr { font-size: 28px; font-weight: 700; display: flex; align-items: center; }
+.matrix .cell {
+  border-radius: 14px; padding: 18px 20px; color: #fff; font-size: 32px; font-weight: 800; min-height: 150px;
+}
+.matrix .cell small { display: block; font-size: 21px; font-weight: 500; margin-top: 6px; opacity: 0.95; }
+.matrix .cell.tensor { background: var(--blue); }
+.matrix .cell.smol { background: var(--orange); }
+.matrix .cell.mc { background: var(--green); }
+
+.demolist { font-size: 38px; text-align: left; margin-top: 40px; line-height: 1.9; }
+
+/* ---------- demo slides: the real app, full window ---------- */
+.slide.demo { position: fixed; inset: 0 0 var(--bar) 0; padding: 0; cursor: auto; user-select: auto; }
+.slide.demo .clip { position: absolute; inset: 0; overflow: hidden; background: var(--bg); }
+.slide.demo iframe { position: absolute; left: 0; top: 0; width: 100%; height: 100%; border: 0; }
+/* On wide screens the app header (title + tabs) is one line high: push it out of view
+   so the demo fills the slide. On narrow screens the header can wrap, so it stays. */
+@media (min-width: 1200px) {
+  .slide.demo iframe { top: calc(-1 * var(--app-head, 0px)); height: calc(100% + var(--app-head, 0px)); }
+}
+
+.demobar {
+  position: fixed; left: 0; right: 0; bottom: 0; height: var(--bar); z-index: 20;
+  display: flex; align-items: center; gap: 14px; padding: 0 130px 0 20px;
+  background: var(--ink); color: #fff; font-size: 18px;
+}
+.demobar[hidden] { display: none; }
+.demobar #demolabel { font-weight: 700; }
+.demobar .hint { opacity: 0.7; flex: 1; }
+.demobar button {
+  font: inherit; font-size: 26px; line-height: 1; width: 44px; height: 36px; border-radius: 8px;
+  border: 2px solid #fff6; background: transparent; color: #fff; cursor: pointer;
+}
+.demobar button:hover { background: #fff2; }
+button:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
+
+.counter {
+  position: fixed; right: 18px; bottom: 12px; z-index: 30;
+  font-size: 18px; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+body.in-demo .counter { color: #fff; bottom: 13px; }
+
+.tooltip {
+  position: fixed; pointer-events: none; background: var(--ink); color: #fff; padding: 6px 10px;
+  border-radius: 8px; font-size: 16px; display: none; z-index: 50; max-width: 340px; text-align: left;
+}
